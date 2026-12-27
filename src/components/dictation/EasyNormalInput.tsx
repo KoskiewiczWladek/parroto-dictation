@@ -1,6 +1,10 @@
 import { useEffect, useRef } from 'react';
 import { Eye } from 'lucide-react';
-import { isWordMatch, type WordToken } from '../../lib/matcher';
+import {
+  getWordCharMatches,
+  isWordMatch,
+  type WordToken,
+} from '../../lib/matcher';
 
 export interface EasyNormalInputProps {
   segmentId?: string;
@@ -55,6 +59,18 @@ export function EasyNormalInput({
     const nextIdx = blankIndices[pos + direction];
     if (nextIdx !== undefined) {
       inputRefs.current[nextIdx]?.focus();
+      return;
+    }
+
+    if (direction === 1) {
+      const firstUnmatched = blankIndices.find((idx) => {
+        if (idx === currentIndex) return false;
+        const tok = tokens[idx];
+        return tok ? !isWordMatch(blankValues[idx] ?? '', tok) : false;
+      });
+      if (firstUnmatched !== undefined) {
+        inputRefs.current[firstUnmatched]?.focus();
+      }
     }
   };
 
@@ -107,6 +123,7 @@ export function EasyNormalInput({
           }
 
           const widthCh = Math.max(3, token.core.length + 1.5);
+          const cells = getWordCharMatches(val, token);
 
           return (
             <span
@@ -118,54 +135,85 @@ export function EasyNormalInput({
                   {token.leadingPunct}
                 </span>
               )}
-              <span className="inline-flex items-center rounded-lg bg-[var(--bg-elevated)] border border-[var(--border-subtle)] px-1.5 py-0.5 focus-within:border-[var(--accent-primary)]">
-                <input
-                  ref={(el) => {
-                    inputRefs.current[token.index] = el;
-                  }}
-                  type="text"
-                  value={val}
-                  autoComplete="off"
-                  autoCapitalize="off"
-                  spellCheck={false}
-                  aria-label={`Từ thứ ${token.index + 1}`}
-                  style={{ width: `${widthCh}ch` }}
-                  onChange={(e) => {
-                    const nextVal = e.target.value.replace(/\s+/g, '');
-                    onBlankChange(token.index, nextVal);
-                  }}
-                  onKeyDown={(e) => {
-                    if (e.key === ' ') {
-                      e.preventDefault();
-                      focusAdjacentBlank(token.index, 1);
-                    } else if (e.key === 'Backspace' && val === '') {
-                      e.preventDefault();
-                      focusAdjacentBlank(token.index, -1);
-                    } else if (
-                      e.key === 'Enter' &&
-                      !e.nativeEvent.isComposing
-                    ) {
-                      e.preventDefault();
-                      onCheck();
-                    }
-                  }}
-                  className={`bg-transparent text-center font-mono text-base focus:outline-none border-b-2 transition-colors ${
-                    isWrong
-                      ? 'border-[var(--accent-danger)] text-[var(--accent-danger)]'
-                      : isMatched
-                        ? 'border-[var(--accent-emerald)] text-[var(--accent-emerald)]'
-                        : 'border-transparent text-[var(--text-primary)]'
-                  }`}
-                />
-                <button
-                  type="button"
-                  onClick={() => onRevealWord(token.index)}
-                  aria-label={`Hiện từ thứ ${token.index + 1}`}
-                  title="Hiện từ này (trừ điểm)"
-                  className="ml-0.5 p-1 rounded text-[var(--text-muted)] hover:text-[var(--accent-primary)] transition-colors cursor-pointer"
+              <span className="inline-flex flex-col items-center rounded-lg bg-[var(--bg-elevated)] border border-[var(--border-subtle)] px-1.5 py-0.5 focus-within:border-[var(--accent-primary)]">
+                <span className="inline-flex items-center">
+                  <input
+                    ref={(el) => {
+                      inputRefs.current[token.index] = el;
+                    }}
+                    type="text"
+                    value={val}
+                    autoComplete="off"
+                    autoCapitalize="off"
+                    spellCheck={false}
+                    aria-label={`Từ thứ ${token.index + 1}`}
+                    style={{ width: `${widthCh}ch` }}
+                    onChange={(e) => {
+                      const nextVal = e.target.value.replace(/\s+/g, '');
+                      onBlankChange(token.index, nextVal);
+                    }}
+                    onKeyDown={(e) => {
+                      if (e.key === ' ') {
+                        e.preventDefault();
+                        focusAdjacentBlank(token.index, 1);
+                      } else if (e.key === 'Backspace' && val === '') {
+                        e.preventDefault();
+                        focusAdjacentBlank(token.index, -1);
+                      } else if (
+                        e.key === 'Enter' &&
+                        !e.nativeEvent.isComposing
+                      ) {
+                        e.preventDefault();
+                        onCheck();
+                      }
+                    }}
+                    className={`bg-transparent text-center font-mono text-base focus:outline-none border-b-2 transition-colors ${
+                      isWrong
+                        ? 'border-[var(--accent-danger)] text-[var(--accent-danger)]'
+                        : isMatched
+                          ? 'border-[var(--accent-emerald)] text-[var(--accent-emerald)]'
+                          : 'border-transparent text-[var(--text-primary)]'
+                    }`}
+                  />
+                  <button
+                    type="button"
+                    onClick={() => onRevealWord(token.index)}
+                    aria-label={`Hiện từ thứ ${token.index + 1}`}
+                    title="Hiện từ này (trừ điểm)"
+                    className="ml-0.5 p-1 rounded text-[var(--text-muted)] hover:text-[var(--accent-primary)] transition-colors cursor-pointer"
+                  >
+                    <Eye className="w-3.5 h-3.5" />
+                  </button>
+                </span>
+                <span
+                  aria-hidden="true"
+                  className="text-xs font-mono tracking-wider leading-none pb-0.5 select-none"
                 >
-                  <Eye className="w-3.5 h-3.5" />
-                </button>
+                  {cells.map((cell, idx) =>
+                    cell.isPunctuation ? (
+                      <span
+                        key={idx}
+                        className="text-[var(--text-secondary)]"
+                      >
+                        {cell.char}
+                      </span>
+                    ) : cell.matched ? (
+                      <span
+                        key={idx}
+                        className="text-[var(--accent-emerald)] font-bold"
+                      >
+                        {cell.char}
+                      </span>
+                    ) : (
+                      <span
+                        key={idx}
+                        className="text-[var(--text-muted)]"
+                      >
+                        *
+                      </span>
+                    )
+                  )}
+                </span>
               </span>
               {token.trailingPunct && (
                 <span className="text-[var(--text-secondary)]">
