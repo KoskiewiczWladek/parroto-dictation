@@ -805,7 +805,7 @@ export function DictationPage({
           {aiExplainMissingKey && (
             <div className="rounded-xl bg-[var(--bg-secondary)] border border-[var(--border-subtle)] p-3 flex flex-wrap items-center justify-between gap-2 text-xs">
               <span className="text-[var(--text-secondary)]">
-                Cần cấu hình Gemini hoặc OpenAI API Key để dùng AI Giải thích câu.
+                Cần cấu hình Claude, Gemini hoặc OpenAI API Key để dùng AI Giải thích câu.
               </span>
               <button
                 type="button"
