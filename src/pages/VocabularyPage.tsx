@@ -23,6 +23,7 @@ interface VocabularyPageProps {
   items: VocabItem[];
   folders: VocabFolder[];
   onRemoveWord: (idOrWord: string) => void;
+  onRemoveWords?: (ids: string[]) => void;
   onCreateFolder: (name: string) => void;
   onRenameFolder: (folderId: string, newName: string) => void;
   onDeleteFolder: (folderId: string) => void;
@@ -35,6 +36,7 @@ export function VocabularyPage({
   items,
   folders,
   onRemoveWord,
+  onRemoveWords,
   onCreateFolder,
   onRenameFolder,
   onDeleteFolder,
@@ -58,6 +60,7 @@ export function VocabularyPage({
   // Delete folder native <dialog> state
   const [pendingDeleteFolder, setPendingDeleteFolder] = useState<VocabFolder | null>(null);
   const deleteFolderDialogRef = useRef<HTMLDialogElement>(null);
+  const bulkDeleteDialogRef = useRef<HTMLDialogElement>(null);
   const selectAllCheckboxRef = useRef<HTMLInputElement>(null);
 
   // Auto-clear selection when activeFolder changes
@@ -239,6 +242,36 @@ export function VocabularyPage({
     const targetFolderId = value === FOLDER_UNCATEGORIZED ? undefined : value;
     onMoveWords(ids, targetFolderId);
     setSelectedIds(new Set());
+  };
+
+  const openBulkDeleteDialog = () => {
+    const dialog = bulkDeleteDialogRef.current;
+    if (dialog && !dialog.open) {
+      dialog.showModal();
+    }
+  };
+
+  const closeBulkDeleteDialog = () => {
+    const dialog = bulkDeleteDialogRef.current;
+    if (dialog) {
+      dialog.returnValue = '';
+      if (dialog.open) dialog.close();
+    }
+  };
+
+  const confirmBulkDelete = () => {
+    const ids = Array.from(selectedIds);
+    if (ids.length > 0) {
+      if (onRemoveWords) {
+        onRemoveWords(ids);
+      } else {
+        for (const id of ids) {
+          onRemoveWord(id);
+        }
+      }
+      setSelectedIds(new Set());
+    }
+    closeBulkDeleteDialog();
   };
 
   return (
@@ -605,10 +638,25 @@ export function VocabularyPage({
                   </div>
 
                   {/* Meaning & Context */}
-                  <div className="space-y-1">
+                  <div className="space-y-1.5">
                     <p className="text-sm font-semibold text-emerald-400">
                       {item.meaningVi}
                     </p>
+                    {item.otherMeanings && item.otherMeanings.length > 0 && (
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <span className="text-[11px] font-medium text-[var(--text-muted)]">
+                          Nghĩa khác:
+                        </span>
+                        {item.otherMeanings.map((meaning, idx) => (
+                          <span
+                            key={`${item.id}-alt-${idx}`}
+                            className="rounded-md border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-2 py-0.5 text-[11px] text-[var(--text-secondary)]"
+                          >
+                            {meaning}
+                          </span>
+                        ))}
+                      </div>
+                    )}
                     {item.contextExplanation && (
                       <p className="text-xs leading-relaxed text-[var(--text-secondary)]">
                         {item.contextExplanation}
@@ -687,6 +735,15 @@ export function VocabularyPage({
 
             <button
               type="button"
+              onClick={openBulkDeleteDialog}
+              className="inline-flex items-center gap-1.5 rounded-xl border border-rose-500/30 bg-rose-500/15 px-3 py-2 text-xs font-semibold text-rose-400 transition hover:bg-rose-500/25"
+            >
+              <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>Xóa ({selectedIds.size})</span>
+            </button>
+
+            <button
+              type="button"
               onClick={() => setSelectedIds(new Set())}
               className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-secondary)] px-3 py-2 text-xs font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
             >
@@ -704,6 +761,44 @@ export function VocabularyPage({
         initialMode="quiz"
         onClose={() => setReviewOpen(false)}
       />
+
+      {/* Native <dialog> bulk delete confirmation */}
+      <dialog
+        ref={bulkDeleteDialogRef}
+        aria-labelledby="bulk-delete-title"
+        onCancel={(e) => {
+          e.preventDefault();
+          closeBulkDeleteDialog();
+        }}
+        className="m-auto w-full max-w-md rounded-2xl p-6 shadow-2xl"
+      >
+        <h2
+          id="bulk-delete-title"
+          className="text-lg font-bold text-[var(--text-primary)]"
+        >
+          Xóa {selectedIds.size} từ vựng đã chọn?
+        </h2>
+        <p className="mt-2 text-sm text-[var(--text-secondary)]">
+          Hành động này không thể hoàn tác. Các từ vựng đã chọn sẽ bị xóa vĩnh viễn khỏi kho từ vựng của bạn.
+        </p>
+        <div className="mt-5 flex justify-end gap-2">
+          <button
+            type="button"
+            autoFocus
+            onClick={closeBulkDeleteDialog}
+            className="rounded-xl border border-[var(--border-strong)] bg-[var(--bg-elevated)] px-4 py-2 text-sm font-medium text-[var(--text-primary)] hover:bg-[var(--bg-hover)]"
+          >
+            Hủy
+          </button>
+          <button
+            type="button"
+            onClick={confirmBulkDelete}
+            className="rounded-xl bg-rose-600 px-4 py-2 text-sm font-semibold text-white hover:bg-rose-500"
+          >
+            Xác nhận xóa
+          </button>
+        </div>
+      </dialog>
 
       {/* Native <dialog> delete folder confirmation */}
       <dialog

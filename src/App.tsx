@@ -193,6 +193,13 @@ export default function App() {
     setVocab(storage.getVocab());
   }, []);
 
+  const handleRemoveVocabMany = useCallback((ids: string[]) => {
+    for (const id of ids) {
+      storage.removeVocabItem(id);
+    }
+    setVocab(storage.getVocab());
+  }, []);
+
   const handleCreateVocabFolder = useCallback((name: string) => {
     storage.createVocabFolder(name);
     setVocabFolders(storage.getVocabFolders());
@@ -294,6 +301,7 @@ export default function App() {
                   items={vocab}
                   folders={vocabFolders}
                   onRemoveWord={handleRemoveVocab}
+                  onRemoveWords={handleRemoveVocabMany}
                   onCreateFolder={handleCreateVocabFolder}
                   onRenameFolder={handleRenameVocabFolder}
                   onDeleteFolder={handleDeleteVocabFolder}

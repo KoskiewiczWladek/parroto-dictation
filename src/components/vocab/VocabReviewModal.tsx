@@ -51,6 +51,25 @@ function maskTargetWord(sentence: string, word: string): string {
   return sentence.replace(fallback, '____');
 }
 
+function renderHighlightedSentence(sentence: string, word: string) {
+  const clean = word.trim();
+  if (!clean) return sentence;
+  const regex = new RegExp(`(\\b${escapeRegExp(clean)}\\b)`, 'gi');
+  const parts = sentence.split(regex);
+  return parts.map((part, idx) =>
+    idx % 2 === 1 ? (
+      <strong
+        key={idx}
+        className="not-italic font-bold text-sky-400 underline underline-offset-2"
+      >
+        {part}
+      </strong>
+    ) : (
+      part
+    )
+  );
+}
+
 function buildQuizOptions(item: VocabItem, allItems: VocabItem[]): string[] {
   const correctNorm = normalizeMeaning(item.meaningVi);
   const seen = new Set<string>([correctNorm]);
@@ -323,7 +342,9 @@ export function VocabReviewModal({
 
         {!canUseQuiz && (
           <p className="text-xs text-amber-400 text-center">
-            Cần ít nhất 4 từ trong kho để ôn Trắc nghiệm
+            {allItems.length < 4
+              ? 'Cần ít nhất 4 từ trong kho để ôn Trắc nghiệm'
+              : `Cần ít nhất 4 nghĩa tiếng Việt khác nhau để tạo câu Trắc nghiệm (hiện có ${uniqueMeaningsCount}/${allItems.length} nghĩa phân biệt)`}
           </p>
         )}
       </div>
@@ -430,6 +451,15 @@ export function VocabReviewModal({
                   <span>UK</span>
                 </button>
               </div>
+
+              {currentItem.sourceSentence && (
+                <div className="mt-3 text-left rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-secondary)]/70 p-3 text-sm italic text-[var(--text-secondary)]">
+                  <span className="not-italic text-xs font-semibold text-[var(--text-primary)] mr-1.5">
+                    Ngữ cảnh:
+                  </span>
+                  “{renderHighlightedSentence(currentItem.sourceSentence, currentItem.word)}”
+                </div>
+              )}
             </div>
 
             <div className="grid grid-cols-1 gap-2.5">

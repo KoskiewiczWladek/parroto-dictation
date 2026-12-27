@@ -118,20 +118,25 @@ export function WordPopover({
     }
   };
 
+  const hasMeaning = Boolean(
+    !loading && !missingKey && !errorMsg && aiResult?.meaningVi?.trim()
+  );
+
   const handleToggleSave = () => {
     if (saved) {
       storage.removeVocabItem(word);
       setSaved(false);
       onVocabChange?.();
     } else {
+      if (!hasMeaning || !aiResult) return;
       storage.saveVocabItem({
         word,
-        ipa: ipa || aiResult?.ipa || '',
-        pos: aiResult?.pos || '',
-        meaningVi:
-          aiResult?.meaningVi || 'Từ đã lưu (chưa có nghĩa AI)',
-        contextExplanation: aiResult?.contextExplanation || '',
-        examples: aiResult?.examples || [],
+        ipa: ipa || aiResult.ipa || '',
+        pos: aiResult.pos || '',
+        meaningVi: aiResult.meaningVi.trim(),
+        otherMeanings: aiResult.otherMeanings ?? [],
+        contextExplanation: aiResult.contextExplanation || '',
+        examples: aiResult.examples || [],
         sourceLessonId: lessonId,
         sourceLessonTitle: lessonTitle,
         sourceSentence: sentence,
@@ -233,11 +238,21 @@ export function WordPopover({
 
         <button
           type="button"
+          disabled={!saved && !hasMeaning}
           onClick={handleToggleSave}
-          className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
+          title={
+            saved
+              ? 'Bỏ lưu từ này'
+              : loading
+                ? 'Đang tra nghĩa...'
+                : !hasMeaning
+                  ? 'Cần có nghĩa trước khi lưu'
+                  : 'Lưu từ vào kho từ vựng'
+          }
+          className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed ${
             saved
               ? 'bg-[var(--accent-emerald)]/15 text-[var(--accent-emerald)] border border-[var(--accent-emerald)]/40'
-              : 'bg-[var(--accent-secondary)] hover:bg-[var(--accent-primary)] text-white'
+              : 'bg-[var(--accent-secondary)] hover:bg-[var(--accent-primary)] text-white disabled:hover:bg-[var(--accent-secondary)]'
           }`}
         >
           {saved ? (
@@ -248,7 +263,7 @@ export function WordPopover({
           ) : (
             <>
               <Bookmark className="w-3.5 h-3.5" />
-              <span>+ Lưu từ</span>
+              <span>{loading ? 'Đang tra...' : '+ Lưu từ'}</span>
             </>
           )}
         </button>
@@ -303,6 +318,21 @@ export function WordPopover({
                 <p className="text-[var(--text-secondary)] mt-1 leading-relaxed">
                   {aiResult.contextExplanation}
                 </p>
+              )}
+              {aiResult.otherMeanings && aiResult.otherMeanings.length > 0 && (
+                <div className="mt-2 flex flex-wrap items-center gap-1.5">
+                  <span className="text-[11px] font-medium text-[var(--text-muted)]">
+                    Nghĩa khác:
+                  </span>
+                  {aiResult.otherMeanings.map((m, idx) => (
+                    <span
+                      key={idx}
+                      className="px-2 py-0.5 rounded-md text-[11px] bg-[var(--bg-elevated)] text-[var(--text-secondary)] border border-[var(--border-subtle)]"
+                    >
+                      {m}
+                    </span>
+                  ))}
+                </div>
               )}
             </div>
 

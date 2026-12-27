@@ -66,6 +66,7 @@ export interface VocabItem {
   ipa?: string;
   pos?: string;
   meaningVi: string;
+  otherMeanings?: string[];
   contextExplanation?: string;
   examples?: string[];
   sourceLessonId?: string;
@@ -100,6 +101,7 @@ export interface WordLookupResult {
   ipa: string;
   pos: string;
   meaningVi: string;
+  otherMeanings: string[];
   contextExplanation: string;
   examples: string[];
 }

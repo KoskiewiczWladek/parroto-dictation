@@ -391,7 +391,7 @@ export async function lookupWordInContext(
   sentence: string
 ): Promise<WordLookupResult> {
   const cleanWord = word.trim();
-  const cacheKey = `ai_word_${cleanWord.toLowerCase()}_${hashText(sentence)}`;
+  const cacheKey = `ai_word_v2_${cleanWord.toLowerCase()}_${hashText(sentence)}`;
   const cached = storage.getCache<WordLookupResult>(cacheKey);
   if (cached) return cached;
 
@@ -402,18 +402,37 @@ Respond strictly in JSON with this exact schema:
   "ipa": "/.../",
   "pos": "noun | verb | adjective | adverb | preposition | ...",
   "meaningVi": "Nghĩa tiếng Việt ngắn gọn trong ngữ cảnh này",
+  "otherMeanings": ["nghĩa khác 1", "nghĩa khác 2"],
   "contextExplanation": "Giải thích ngắn gọn cách dùng từ này trong câu trên bằng tiếng Việt",
   "examples": ["Example sentence 1", "Example sentence 2"]
-}`;
+}
+For "otherMeanings", provide 2-4 concise common Vietnamese meanings of "${cleanWord}" in other contexts, excluding the primary "meaningVi" (or [] if only one meaning exists).`;
 
   const raw = await callAiPrompt(prompt);
   try {
     const parsed = JSON.parse(stripJsonFences(raw)) as Partial<WordLookupResult>;
+    const meaningVi = (parsed.meaningVi || 'Không có nghĩa.').trim();
+    const seen = new Set<string>([meaningVi.toLowerCase()]);
+    const otherMeanings: string[] = [];
+    if (Array.isArray(parsed.otherMeanings)) {
+      for (const entry of parsed.otherMeanings) {
+        if (typeof entry !== 'string') continue;
+        const trimmed = entry.trim();
+        if (!trimmed) continue;
+        const key = trimmed.toLowerCase();
+        if (seen.has(key)) continue;
+        seen.add(key);
+        otherMeanings.push(trimmed);
+        if (otherMeanings.length >= 4) break;
+      }
+    }
+
     const result: WordLookupResult = {
       word: parsed.word || cleanWord,
       ipa: parsed.ipa || '',
       pos: parsed.pos || '',
-      meaningVi: parsed.meaningVi || 'Không có nghĩa.',
+      meaningVi,
+      otherMeanings,
       contextExplanation: parsed.contextExplanation || '',
       examples: Array.isArray(parsed.examples) ? parsed.examples.slice(0, 3) : [],
     };
