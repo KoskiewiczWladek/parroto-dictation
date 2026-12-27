@@ -1,4 +1,4 @@
-const DEFAULT_APP_URL = 'https://koskiewiczwladek.github.io/parroto-dictation/';
+const DEFAULT_APP_URL = 'https://koskiewiczwladek.github.io/potatop/';
 const STORAGE_KEY_URL = 'parroto_ext_app_url';
 
 const statusBox = document.getElementById('status-box');
