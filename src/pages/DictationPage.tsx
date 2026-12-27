@@ -587,6 +587,7 @@ export function DictationPage({
       {currentSegment ? (
         mode === 'hard' ? (
           <HardInput
+            segmentId={currentSegment.id}
             tokens={tokens}
             value={hardInput}
             matchedIndices={hardMatchedIndices}
@@ -599,6 +600,7 @@ export function DictationPage({
           />
         ) : (
           <EasyNormalInput
+            segmentId={currentSegment.id}
             tokens={tokens}
             prefilledIndices={prefilledIndices}
             revealedIndices={revealedIndices}

@@ -3,6 +3,7 @@ import { Eye, Mic, MicOff } from 'lucide-react';
 import type { WordToken } from '../../lib/matcher';
 
 export interface HardInputProps {
+  segmentId?: string;
   tokens: WordToken[];
   value: string;
   matchedIndices: Set<number>;
@@ -50,6 +51,7 @@ function getSpeechRecognitionCtor():
 }
 
 export function HardInput({
+  segmentId,
   tokens,
   value,
   matchedIndices,
@@ -62,7 +64,16 @@ export function HardInput({
 }: HardInputProps) {
   const [isListening, setIsListening] = useState(false);
   const recognitionRef = useRef<SpeechRecognitionLike | null>(null);
+  const textareaRef = useRef<HTMLTextAreaElement | null>(null);
   const speechSupported = Boolean(getSpeechRecognitionCtor());
+
+  useEffect(() => {
+    if (completed) return;
+    const timer = window.setTimeout(() => {
+      textareaRef.current?.focus();
+    }, 30);
+    return () => window.clearTimeout(timer);
+  }, [segmentId, tokens, completed]);
 
   useEffect(() => {
     return () => {
@@ -115,6 +126,7 @@ export function HardInput({
       {/* Multi-line Textarea + Mic Button */}
       <div className="relative rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-secondary)] p-4 shadow-sm focus-within:border-[var(--accent-primary)] transition-colors">
         <textarea
+          ref={textareaRef}
           rows={3}
           value={value}
           disabled={completed}

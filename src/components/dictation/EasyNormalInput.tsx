@@ -1,8 +1,9 @@
-import { useRef } from 'react';
+import { useEffect, useRef } from 'react';
 import { Eye } from 'lucide-react';
 import { isWordMatch, type WordToken } from '../../lib/matcher';
 
 export interface EasyNormalInputProps {
+  segmentId?: string;
   tokens: WordToken[];
   prefilledIndices: Set<number>;
   revealedIndices: Set<number>;
@@ -16,6 +17,7 @@ export interface EasyNormalInputProps {
 }
 
 export function EasyNormalInput({
+  segmentId,
   tokens,
   prefilledIndices,
   revealedIndices,
@@ -37,6 +39,15 @@ export function EasyNormalInput({
         !completed
     )
     .map((t) => t.index);
+
+  useEffect(() => {
+    if (completed || blankIndices.length === 0) return;
+    const firstIdx = blankIndices[0];
+    const timer = window.setTimeout(() => {
+      inputRefs.current[firstIdx]?.focus();
+    }, 30);
+    return () => window.clearTimeout(timer);
+  }, [segmentId, tokens, completed]);
 
   const focusAdjacentBlank = (currentIndex: number, direction: -1 | 1) => {
     const pos = blankIndices.indexOf(currentIndex);
