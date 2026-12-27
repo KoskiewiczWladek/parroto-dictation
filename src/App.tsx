@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { FeedbackWidget } from './components/feedback/FeedbackWidget';
 import { Sidebar, type AppView } from './components/layout/Sidebar';
 import { Topbar } from './components/layout/Topbar';
 import { ImportLessonModal } from './components/modals/ImportLessonModal';
@@ -345,6 +346,8 @@ export default function App() {
         onClose={() => setShortcutsOpen(false)}
         onSave={handleSaveShortcuts}
       />
+
+      <FeedbackWidget compact={view === 'dictation'} />
     </div>
   );
 }
