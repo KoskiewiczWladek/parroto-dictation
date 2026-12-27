@@ -537,47 +537,47 @@ export const MediaPlayer = forwardRef<MediaPlayerHandle, MediaPlayerProps>(
           )}
         </div>
 
-        {/* Big Start / Replay Controls */}
-        <div className="flex flex-col gap-2.5">
-          {!hasStarted ? (
-            <button
-              type="button"
-              onClick={() => onStart?.()}
-              className="w-full min-h-12 flex items-center justify-center gap-2.5 rounded-xl bg-[var(--accent-secondary)] hover:bg-[var(--accent-primary)] text-white font-semibold text-base shadow-md transition-colors cursor-pointer"
-            >
-              <Play className="w-5 h-5 fill-current" />
-              <span>Bắt đầu</span>
-            </button>
-          ) : (
-            <div className="grid grid-cols-2 gap-2.5">
-              <button
-                type="button"
-                onClick={() => onReplay?.()}
-                className="min-h-11 flex items-center justify-center gap-2 rounded-xl bg-[var(--accent-secondary)] hover:bg-[var(--accent-primary)] text-white font-semibold text-sm shadow-sm transition-colors cursor-pointer"
-              >
-                <RotateCcw className="w-4 h-4" />
-                <span>Phát lại</span>
-              </button>
+        {/* Big Start / Pause & Replay Controls */}
+        <div className="grid grid-cols-2 gap-2.5">
+          <button
+            type="button"
+            onClick={() => {
+              if (!hasStarted) {
+                onStart?.();
+              } else if (isPlaying) {
+                pauseInternal();
+              } else {
+                playInternal();
+              }
+            }}
+            className="min-h-11 flex items-center justify-center gap-2 rounded-xl bg-[var(--accent-secondary)] hover:bg-[var(--accent-primary)] text-white font-semibold text-sm shadow-sm transition-colors cursor-pointer px-2"
+          >
+            {isPlaying ? (
+              <>
+                <Pause className="w-4 h-4 shrink-0" />
+                <span>Tạm dừng (Tab)</span>
+              </>
+            ) : !hasStarted ? (
+              <>
+                <Play className="w-4 h-4 fill-current shrink-0" />
+                <span>Bắt đầu (Tab)</span>
+              </>
+            ) : (
+              <>
+                <Play className="w-4 h-4 fill-current shrink-0" />
+                <span>Tiếp tục (Tab)</span>
+              </>
+            )}
+          </button>
 
-              <button
-                type="button"
-                onClick={() => (isPlaying ? pauseInternal() : playInternal())}
-                className="min-h-11 flex items-center justify-center gap-2 rounded-xl bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] text-[var(--text-primary)] border border-[var(--border-strong)] font-medium text-sm transition-colors cursor-pointer"
-              >
-                {isPlaying ? (
-                  <>
-                    <Pause className="w-4 h-4" />
-                    <span>Tạm dừng</span>
-                  </>
-                ) : (
-                  <>
-                    <Play className="w-4 h-4 fill-current" />
-                    <span>Tiếp tục</span>
-                  </>
-                )}
-              </button>
-            </div>
-          )}
+          <button
+            type="button"
+            onClick={() => onReplay?.()}
+            className="min-h-11 flex items-center justify-center gap-2 rounded-xl bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] text-[var(--text-primary)] border border-[var(--border-strong)] font-semibold text-sm transition-colors cursor-pointer px-2"
+          >
+            <RotateCcw className="w-4 h-4 shrink-0" />
+            <span>Phát lại (`)</span>
+          </button>
         </div>
 
         {/* Lesson Metadata Summary */}
