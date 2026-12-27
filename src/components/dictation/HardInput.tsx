@@ -1,6 +1,10 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Eye, Mic, MicOff } from 'lucide-react';
-import type { WordToken } from '../../lib/matcher';
+import {
+  getWordCharMatches,
+  matchHardModeDetailed,
+  type WordToken,
+} from '../../lib/matcher';
 
 export interface HardInputProps {
   segmentId?: string;
@@ -63,9 +67,19 @@ export function HardInput({
   onCheck,
 }: HardInputProps) {
   const [isListening, setIsListening] = useState(false);
+  const [cursorPos, setCursorPos] = useState<number | undefined>(undefined);
   const recognitionRef = useRef<SpeechRecognitionLike | null>(null);
   const textareaRef = useRef<HTMLTextAreaElement | null>(null);
   const speechSupported = Boolean(getSpeechRecognitionCtor());
+
+  useEffect(() => {
+    setCursorPos(undefined);
+  }, [segmentId]);
+
+  const hardMatch = useMemo(
+    () => matchHardModeDetailed(tokens, value, cursorPos),
+    [tokens, value, cursorPos]
+  );
 
   useEffect(() => {
     if (completed) return;
@@ -130,7 +144,19 @@ export function HardInput({
           rows={3}
           value={value}
           disabled={completed}
-          onChange={(e) => onChange(e.target.value)}
+          onChange={(e) => {
+            setCursorPos(e.target.selectionStart ?? undefined);
+            onChange(e.target.value);
+          }}
+          onClick={(e) => {
+            setCursorPos(e.currentTarget.selectionStart ?? undefined);
+          }}
+          onKeyUp={(e) => {
+            setCursorPos(e.currentTarget.selectionStart ?? undefined);
+          }}
+          onSelect={(e) => {
+            setCursorPos(e.currentTarget.selectionStart ?? undefined);
+          }}
           onKeyDown={(e) => {
             if (
               e.key === 'Enter' &&
@@ -176,7 +202,7 @@ export function HardInput({
       <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-secondary)]/80 p-4">
         <div className="flex items-center justify-between mb-3">
           <span className="text-xs font-medium text-[var(--text-secondary)]">
-            Gợi ý độ dài từng từ ({matchedIndices.size}/{tokens.length} từ khớp)
+            Gõ đúng chữ nào hiện chữ đó · Bấm Space để sang từ tiếp theo ({matchedIndices.size}/{tokens.length} từ khớp)
           </span>
         </div>
 
@@ -210,15 +236,57 @@ export function HardInput({
               );
             }
 
+            const isActive =
+              !completed && hardMatch.activeTokenIndex === token.index;
+            const cells = getWordCharMatches(
+              hardMatch.slotInputs[token.index] ?? '',
+              token
+            );
+
             return (
               <div
                 key={token.index}
-                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[var(--bg-elevated)] border border-[var(--border-subtle)] text-sm font-mono text-[var(--text-secondary)]"
+                className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[var(--bg-elevated)] border text-sm font-mono transition-colors ${
+                  isActive
+                    ? 'border-[var(--accent-primary)] ring-2 ring-[var(--accent-primary)]/25'
+                    : 'border-[var(--border-subtle)]'
+                }`}
               >
                 <span>
-                  {token.leadingPunct}
-                  {'*'.repeat(Math.max(1, token.core.length))}
-                  {token.trailingPunct}
+                  {token.leadingPunct && (
+                    <span className="text-[var(--text-secondary)]">
+                      {token.leadingPunct}
+                    </span>
+                  )}
+                  {cells.map((cell, idx) =>
+                    cell.isPunctuation ? (
+                      <span
+                        key={idx}
+                        className="text-[var(--text-secondary)]"
+                      >
+                        {cell.char}
+                      </span>
+                    ) : cell.matched ? (
+                      <span
+                        key={idx}
+                        className="text-[var(--accent-emerald)] font-bold"
+                      >
+                        {cell.char}
+                      </span>
+                    ) : (
+                      <span
+                        key={idx}
+                        className="text-[var(--text-muted)]"
+                      >
+                        *
+                      </span>
+                    )
+                  )}
+                  {token.trailingPunct && (
+                    <span className="text-[var(--text-secondary)]">
+                      {token.trailingPunct}
+                    </span>
+                  )}
                 </span>
                 <button
                   type="button"
