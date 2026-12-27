@@ -1,0 +1,21 @@
+{
+  "manifest_version": 3,
+  "name": "Parroto Dictation - YouTube Subtitle Importer",
+  "version": "1.0.0",
+  "description": "Tự động lấy phụ đề và link video YouTube để đẩy thẳng vào web luyện nghe Parroto Dictation.",
+  "permissions": [
+    "tabs",
+    "scripting",
+    "storage"
+  ],
+  "host_permissions": [
+    "https://www.youtube.com/*",
+    "https://koskiewiczwladek.github.io/*",
+    "http://localhost/*",
+    "http://127.0.0.1/*"
+  ],
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "Đẩy vào Parroto Dictation"
+  }
+}

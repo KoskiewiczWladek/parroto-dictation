@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Parroto Dictation Importer</title>
+    <link rel="stylesheet" href="popup.css" />
+  </head>
+  <body>
+    <main class="container">
+      <header class="header">
+        <div class="logo-dot" aria-hidden="true">🎧</div>
+        <div>
+          <h1>Parroto Dictation</h1>
+          <p class="subtitle">Lấy phụ đề YouTube → Luyện nghe ngay</p>
+        </div>
+      </header>
+
+      <section id="status-box" class="status-box" aria-live="polite">
+        Đang kiểm tra trang YouTube hiện tại...
+      </section>
+
+      <section id="editor" class="editor hidden">
+        <div class="field">
+          <label for="video-title">Tiêu đề bài học</label>
+          <input id="video-title" type="text" placeholder="Nhập tiêu đề..." />
+        </div>
+
+        <div class="row">
+          <div class="field flex-1">
+            <label for="track-select">Chọn phụ đề</label>
+            <select id="track-select"></select>
+          </div>
+
+          <div class="field w-cefr">
+            <label for="cefr-select">CEFR</label>
+            <select id="cefr-select">
+              <option value="A1">A1</option>
+              <option value="A2">A2</option>
+              <option value="B1" selected>B1</option>
+              <option value="B2">B2</option>
+              <option value="C1">C1</option>
+              <option value="C2">C2</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="app-url">Địa chỉ web luyện nghe</label>
+          <input
+            id="app-url"
+            type="url"
+            value="https://koskiewiczwladek.github.io/parroto-dictation/"
+            placeholder="https://koskiewiczwladek.github.io/parroto-dictation/"
+          />
+        </div>
+
+        <div id="preview-box" class="preview-box hidden">
+          <div class="preview-meta">
+            <span id="segment-count">0 câu</span>
+            <span id="video-duration">0:00</span>
+          </div>
+          <p id="preview-sample" class="preview-sample"></p>
+        </div>
+
+        <div class="actions">
+          <button id="send-btn" type="button" class="btn btn-primary" disabled>
+            Gửi vào Web luyện nghe
+          </button>
+          <button id="copy-srt-btn" type="button" class="btn btn-secondary" disabled>
+            Copy .SRT
+          </button>
+        </div>
+      </section>
+    </main>
+
+    <script src="popup.js"></script>
+  </body>
+</html>
