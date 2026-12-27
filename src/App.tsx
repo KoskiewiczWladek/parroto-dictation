@@ -15,6 +15,7 @@ import type {
   LessonProgress,
   Segment,
   ShortcutMap,
+  VocabFolder,
   VocabItem,
 } from './storage/types';
 
@@ -97,6 +98,9 @@ export default function App() {
     () => storage.getAllProgress()
   );
   const [vocab, setVocab] = useState<VocabItem[]>(() => storage.getVocab());
+  const [vocabFolders, setVocabFolders] = useState<VocabFolder[]>(() =>
+    storage.getVocabFolders()
+  );
   const [settings, setSettings] = useState<AppSettings>(() => storage.getSettings());
   const [settingsVersion, setSettingsVersion] = useState(0);
 
@@ -189,6 +193,33 @@ export default function App() {
     setVocab(storage.getVocab());
   }, []);
 
+  const handleCreateVocabFolder = useCallback((name: string) => {
+    storage.createVocabFolder(name);
+    setVocabFolders(storage.getVocabFolders());
+  }, []);
+
+  const handleRenameVocabFolder = useCallback(
+    (folderId: string, newName: string) => {
+      storage.renameVocabFolder(folderId, newName);
+      setVocabFolders(storage.getVocabFolders());
+    },
+    []
+  );
+
+  const handleDeleteVocabFolder = useCallback((folderId: string) => {
+    storage.deleteVocabFolder(folderId);
+    setVocabFolders(storage.getVocabFolders());
+    setVocab(storage.getVocab());
+  }, []);
+
+  const handleMoveVocabItems = useCallback(
+    (ids: string[], folderId?: string) => {
+      storage.moveVocabItemsToFolder(ids, folderId);
+      setVocab(storage.getVocab());
+    },
+    []
+  );
+
   const handleSaveSettings = useCallback((partial: Partial<AppSettings>) => {
     const next = storage.saveSettings(partial);
     setSettings(next);
@@ -255,7 +286,12 @@ export default function App() {
               {view === 'vocab' ? (
                 <VocabularyPage
                   items={vocab}
+                  folders={vocabFolders}
                   onRemoveWord={handleRemoveVocab}
+                  onCreateFolder={handleCreateVocabFolder}
+                  onRenameFolder={handleRenameVocabFolder}
+                  onDeleteFolder={handleDeleteVocabFolder}
+                  onMoveWords={handleMoveVocabItems}
                   onOpenLesson={handleOpenLesson}
                   onGoHome={() => setView('home')}
                 />

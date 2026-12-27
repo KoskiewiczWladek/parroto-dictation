@@ -54,6 +54,12 @@ export interface LessonProgress {
   updatedAt: string;
 }
 
+export interface VocabFolder {
+  id: string;
+  name: string;
+  createdAt: string;
+}
+
 export interface VocabItem {
   id: string;
   word: string;
@@ -65,6 +71,7 @@ export interface VocabItem {
   sourceLessonId?: string;
   sourceLessonTitle?: string;
   sourceSentence?: string;
+  folderId?: string;
   createdAt: string;
 }
 
@@ -141,6 +148,13 @@ export interface StorageRepository {
   saveVocabItem(item: Omit<VocabItem, 'id' | 'createdAt'> & { id?: string }): VocabItem;
   removeVocabItem(idOrWord: string): void;
   isWordSaved(word: string): boolean;
+
+  // Vocabulary Folders
+  getVocabFolders(): VocabFolder[];
+  createVocabFolder(name: string): VocabFolder;
+  renameVocabFolder(folderId: string, newName: string): VocabFolder | undefined;
+  deleteVocabFolder(folderId: string): void;
+  moveVocabItemsToFolder(ids: string[], folderId?: string): VocabItem[];
 
   // Settings & Shortcuts
   getSettings(): AppSettings;

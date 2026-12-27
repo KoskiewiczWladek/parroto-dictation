@@ -6,6 +6,7 @@ import type {
   SentenceProgress,
   ShortcutMap,
   StorageRepository,
+  VocabFolder,
   VocabItem,
 } from './types';
 
@@ -13,6 +14,7 @@ const KEYS = {
   LESSONS: 'parroto_lessons_v1',
   PROGRESS: 'parroto_progress_v1',
   VOCAB: 'parroto_vocab_v1',
+  VOCAB_FOLDERS: 'parroto_vocab_folders_v1',
   SETTINGS: 'parroto_settings_v1',
   CACHE_PREFIX: 'parroto_cache_v1_',
 } as const;
@@ -236,12 +238,13 @@ export const localStorageRepository: StorageRepository = {
       (v) => v.id === item.id || v.word.trim().toLowerCase() === normalized
     );
 
+    const existing = existingIndex >= 0 ? list[existingIndex] : undefined;
     const savedItem: VocabItem = {
       ...item,
-      id: item.id ?? (existingIndex >= 0 ? list[existingIndex].id : `vocab-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`),
+      id: item.id ?? (existing ? existing.id : `vocab-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`),
       word: item.word.trim(),
-      createdAt:
-        existingIndex >= 0 ? list[existingIndex].createdAt : new Date().toISOString(),
+      folderId: existing ? (item.folderId === undefined ? existing.folderId : item.folderId) : item.folderId,
+      createdAt: existing ? existing.createdAt : new Date().toISOString(),
     };
 
     const updated =
@@ -264,6 +267,58 @@ export const localStorageRepository: StorageRepository = {
   isWordSaved(word: string): boolean {
     const target = word.trim().toLowerCase();
     return this.getVocab().some((v) => v.word.trim().toLowerCase() === target);
+  },
+
+  getVocabFolders(): VocabFolder[] {
+    return safeReadJson<VocabFolder[]>(KEYS.VOCAB_FOLDERS, []);
+  },
+
+  createVocabFolder(name: string): VocabFolder {
+    const trimmed = name.trim() || 'Thư mục mới';
+    const folder: VocabFolder = {
+      id: `folder-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+      name: trimmed,
+      createdAt: new Date().toISOString(),
+    };
+    const folders = [...this.getVocabFolders(), folder];
+    safeWriteJson(KEYS.VOCAB_FOLDERS, folders);
+    return folder;
+  },
+
+  renameVocabFolder(folderId: string, newName: string): VocabFolder | undefined {
+    const trimmed = newName.trim();
+    if (!trimmed) return undefined;
+    const folders = this.getVocabFolders();
+    let updatedFolder: VocabFolder | undefined;
+    const nextFolders = folders.map((f) => {
+      if (f.id !== folderId) return f;
+      updatedFolder = { ...f, name: trimmed };
+      return updatedFolder;
+    });
+    if (!updatedFolder) return undefined;
+    safeWriteJson(KEYS.VOCAB_FOLDERS, nextFolders);
+    return updatedFolder;
+  },
+
+  deleteVocabFolder(folderId: string): void {
+    const nextFolders = this.getVocabFolders().filter((f) => f.id !== folderId);
+    safeWriteJson(KEYS.VOCAB_FOLDERS, nextFolders);
+
+    const vocab = this.getVocab();
+    const updatedVocab = vocab.map((v) =>
+      v.folderId === folderId ? { ...v, folderId: undefined } : v
+    );
+    safeWriteJson(KEYS.VOCAB, updatedVocab);
+  },
+
+  moveVocabItemsToFolder(ids: string[], folderId?: string): VocabItem[] {
+    const targetFolderId = folderId?.trim() || undefined;
+    const idSet = new Set(ids);
+    const updatedVocab = this.getVocab().map((v) =>
+      idSet.has(v.id) ? { ...v, folderId: targetFolderId } : v
+    );
+    safeWriteJson(KEYS.VOCAB, updatedVocab);
+    return updatedVocab;
   },
 
   getSettings(): AppSettings {
