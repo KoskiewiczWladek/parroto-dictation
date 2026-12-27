@@ -1,5 +1,6 @@
-import { Keyboard, Menu, Moon, Search, Settings, Sun, X } from 'lucide-react';
+import { Keyboard, Menu, Search, Settings, X } from 'lucide-react';
 import type { ThemeMode } from '../../storage/types';
+import { ThemeToggle } from '../ui/ThemeToggle';
 import type { AppView } from './Sidebar';
 
 interface TopbarProps {
@@ -73,19 +74,7 @@ export function Topbar({
 
       {/* Right actions */}
       <div className="flex items-center gap-2">
-        <button
-          type="button"
-          onClick={onToggleTheme}
-          title={theme === 'dark' ? 'Chuyển sang giao diện Sáng' : 'Chuyển sang giao diện Tối'}
-          aria-label={theme === 'dark' ? 'Chuyển sang giao diện Sáng' : 'Chuyển sang giao diện Tối'}
-          className="flex h-9 w-9 items-center justify-center rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] text-[var(--text-secondary)] transition hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]"
-        >
-          {theme === 'dark' ? (
-            <Sun className="h-4 w-4 text-amber-400" aria-hidden="true" />
-          ) : (
-            <Moon className="h-4 w-4 text-amber-600" aria-hidden="true" />
-          )}
-        </button>
+        <ThemeToggle theme={theme} onToggle={onToggleTheme} />
 
         <button
           type="button"
