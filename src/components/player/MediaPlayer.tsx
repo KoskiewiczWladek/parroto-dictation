@@ -125,6 +125,8 @@ export const MediaPlayer = forwardRef<MediaPlayerHandle, MediaPlayerProps>(
     );
 
     const segmentEndRef = useRef<number | null>(null);
+    const currentSegmentRef = useRef<Segment | null>(currentSegment);
+    const seekGraceUntilRef = useRef<number>(0);
     const pendingSegmentRef = useRef<{ start: number; end: number } | null>(
       null
     );
@@ -135,6 +137,11 @@ export const MediaPlayer = forwardRef<MediaPlayerHandle, MediaPlayerProps>(
     const [duration, setDuration] = useState(lesson.durationSeconds || 0);
 
     const isYouTube = lesson.sourceType === 'youtube' && Boolean(lesson.youtubeId);
+
+    useEffect(() => {
+      currentSegmentRef.current = currentSegment;
+      segmentEndRef.current = currentSegment ? currentSegment.endTime : null;
+    }, [currentSegment]);
 
     const updatePlayState = useCallback(
       (playing: boolean) => {
@@ -166,6 +173,7 @@ export const MediaPlayer = forwardRef<MediaPlayerHandle, MediaPlayerProps>(
     const playSegmentInternal = useCallback(
       (start: number, end: number) => {
         segmentEndRef.current = end;
+        seekGraceUntilRef.current = Date.now() + 650;
         if (isYouTube) {
           const player = ytPlayerRef.current;
           if (!player || !ytReady) {
@@ -190,6 +198,23 @@ export const MediaPlayer = forwardRef<MediaPlayerHandle, MediaPlayerProps>(
     );
 
     const playInternal = useCallback(() => {
+      const seg = currentSegmentRef.current;
+      if (seg) {
+        if (segmentEndRef.current === null) {
+          segmentEndRef.current = seg.endTime;
+        }
+        const activeTime = isYouTube
+          ? ytPlayerRef.current?.getCurrentTime?.() ?? 0
+          : htmlMediaRef.current?.currentTime ?? 0;
+        if (
+          activeTime >= seg.endTime - 0.15 ||
+          activeTime < seg.startTime - 0.5
+        ) {
+          playSegmentInternal(seg.startTime, seg.endTime);
+          return;
+        }
+      }
+
       if (isYouTube && ytPlayerRef.current && ytReady) {
         ytPlayerRef.current.playVideo();
         updatePlayState(true);
@@ -197,10 +222,9 @@ export const MediaPlayer = forwardRef<MediaPlayerHandle, MediaPlayerProps>(
         void htmlMediaRef.current.play().catch(() => {});
         updatePlayState(true);
       }
-    }, [isYouTube, ytReady, updatePlayState]);
+    }, [isYouTube, ytReady, updatePlayState, playSegmentInternal]);
 
     const pauseInternal = useCallback(() => {
-      segmentEndRef.current = null;
       if (isYouTube && ytPlayerRef.current && ytReady) {
         ytPlayerRef.current.pauseVideo();
         updatePlayState(false);
@@ -290,6 +314,7 @@ export const MediaPlayer = forwardRef<MediaPlayerHandle, MediaPlayerProps>(
                   const { start, end } = pendingSegmentRef.current;
                   pendingSegmentRef.current = null;
                   segmentEndRef.current = end;
+                  seekGraceUntilRef.current = Date.now() + 650;
                   player.seekTo(start, true);
                   player.playVideo();
                   updatePlayState(true);
@@ -302,6 +327,21 @@ export const MediaPlayer = forwardRef<MediaPlayerHandle, MediaPlayerProps>(
                 const endedState = YT.PlayerState?.ENDED ?? 0;
 
                 if (event.data === playingState) {
+                  const seg = currentSegmentRef.current;
+                  if (seg) {
+                    if (segmentEndRef.current === null) {
+                      segmentEndRef.current = seg.endTime;
+                    }
+                    const time = player.getCurrentTime?.() ?? 0;
+                    if (
+                      Date.now() > seekGraceUntilRef.current &&
+                      (time >= seg.endTime - 0.15 || time < seg.startTime - 0.5)
+                    ) {
+                      seekGraceUntilRef.current = Date.now() + 650;
+                      segmentEndRef.current = seg.endTime;
+                      player.seekTo(seg.startTime, true);
+                    }
+                  }
                   updatePlayState(true);
                 } else if (
                   event.data === pausedState ||
@@ -337,13 +377,18 @@ export const MediaPlayer = forwardRef<MediaPlayerHandle, MediaPlayerProps>(
         setCurrentTime(time);
         onTimeUpdate?.(time);
 
-        if (
-          segmentEndRef.current !== null &&
-          time >= segmentEndRef.current - 0.05
-        ) {
-          segmentEndRef.current = null;
-          player.pauseVideo?.();
-          updatePlayState(false);
+        const segEnd = segmentEndRef.current ?? currentSegmentRef.current?.endTime ?? null;
+        if (segEnd !== null) {
+          if (time < segEnd - 0.25) {
+            seekGraceUntilRef.current = 0;
+          }
+          if (Date.now() > seekGraceUntilRef.current && time >= segEnd - 0.05) {
+            const playingState = window.YT?.PlayerState?.PLAYING ?? 1;
+            if (player.getPlayerState?.() === playingState) {
+              player.pauseVideo?.();
+              updatePlayState(false);
+            }
+          }
         }
       }, 60);
 
@@ -358,14 +403,40 @@ export const MediaPlayer = forwardRef<MediaPlayerHandle, MediaPlayerProps>(
       setCurrentTime(time);
       onTimeUpdate?.(time);
 
-      if (
-        segmentEndRef.current !== null &&
-        time >= segmentEndRef.current - 0.04
-      ) {
-        segmentEndRef.current = null;
-        media.pause();
-        updatePlayState(false);
+      const segEnd = segmentEndRef.current ?? currentSegmentRef.current?.endTime ?? null;
+      if (segEnd !== null) {
+        if (time < segEnd - 0.25) {
+          seekGraceUntilRef.current = 0;
+        }
+        if (
+          Date.now() > seekGraceUntilRef.current &&
+          time >= segEnd - 0.04 &&
+          !media.paused
+        ) {
+          media.pause();
+          updatePlayState(false);
+        }
       }
+    };
+
+    const handleHtmlPlay = () => {
+      const media = htmlMediaRef.current;
+      const seg = currentSegmentRef.current;
+      if (media && seg) {
+        if (segmentEndRef.current === null) {
+          segmentEndRef.current = seg.endTime;
+        }
+        if (
+          Date.now() > seekGraceUntilRef.current &&
+          (media.currentTime >= seg.endTime - 0.15 ||
+            media.currentTime < seg.startTime - 0.5)
+        ) {
+          seekGraceUntilRef.current = Date.now() + 650;
+          segmentEndRef.current = seg.endTime;
+          media.currentTime = seg.startTime;
+        }
+      }
+      updatePlayState(true);
     };
 
     const effectiveDuration = duration || lesson.durationSeconds || 0;
@@ -387,7 +458,7 @@ export const MediaPlayer = forwardRef<MediaPlayerHandle, MediaPlayerProps>(
                   controls
                   playsInline
                   onTimeUpdate={handleHtmlTimeUpdate}
-                  onPlay={() => updatePlayState(true)}
+                  onPlay={handleHtmlPlay}
                   onPause={() => updatePlayState(false)}
                   onLoadedMetadata={(e) => {
                     const dur = e.currentTarget.duration;
@@ -421,7 +492,7 @@ export const MediaPlayer = forwardRef<MediaPlayerHandle, MediaPlayerProps>(
                   src={lesson.mediaUrl}
                   controls
                   onTimeUpdate={handleHtmlTimeUpdate}
-                  onPlay={() => updatePlayState(true)}
+                  onPlay={handleHtmlPlay}
                   onPause={() => updatePlayState(false)}
                   onLoadedMetadata={(e) => {
                     const dur = e.currentTarget.duration;
