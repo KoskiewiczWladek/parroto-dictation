@@ -58,6 +58,7 @@ export interface DictationPageProps {
   onOpenShortcuts: () => void;
   onProgressChange?: () => void;
   onVocabChange?: () => void;
+  onUpdateLesson?: (lesson: Lesson) => void;
   settingsVersion?: number;
 }
 
@@ -95,6 +96,7 @@ export function DictationPage({
   onOpenShortcuts,
   onProgressChange,
   onVocabChange,
+  onUpdateLesson,
   settingsVersion = 0,
 }: DictationPageProps) {
   const playerRef = useRef<MediaPlayerHandle | null>(null);
@@ -131,6 +133,7 @@ export function DictationPage({
   const [hideMedia, setHideMedia] = useState<boolean>(false);
   const [hideTranscript, setHideTranscript] = useState<boolean>(false);
   const [speedMenuOpen, setSpeedMenuOpen] = useState<boolean>(false);
+  const [autoPauseAtSegmentEnd, setAutoPauseAtSegmentEnd] = useState<boolean>(true);
 
   // Per-sentence input state
   const [blankValues, setBlankValues] = useState<Record<number, string>>({});
@@ -461,6 +464,41 @@ export function DictationPage({
     revealDialogRef.current?.close('confirm');
   };
 
+  const handleAdjustSegmentTiming = useCallback(
+    (segmentId: string, deltaStart: number, deltaEnd: number) => {
+      const targetSeg = lesson.segments.find((s) => s.id === segmentId);
+      if (!targetSeg) return;
+
+      const nextStart = Math.max(
+        0,
+        Number((targetSeg.startTime + deltaStart).toFixed(2))
+      );
+      const nextEnd = Math.max(
+        nextStart + 0.5,
+        Number((targetSeg.endTime + deltaEnd).toFixed(2))
+      );
+
+      const updated: Lesson = {
+        ...lesson,
+        segments: lesson.segments.map((s) =>
+          s.id === segmentId
+            ? { ...s, startTime: nextStart, endTime: nextEnd }
+            : s
+        ),
+      };
+
+      if (onUpdateLesson) {
+        onUpdateLesson(updated);
+      } else {
+        storage.saveLesson(updated);
+      }
+
+      setHasStarted(true);
+      playerRef.current?.playSegment(nextStart, nextEnd);
+    },
+    [lesson, onUpdateLesson]
+  );
+
   const handleSaveNote = (segmentId: string, note: string) => {
     const updated = storage.saveSentenceNote(
       lesson.id,
@@ -563,11 +601,15 @@ export function DictationPage({
       ref={playerRef}
       lesson={lesson}
       currentSegment={currentSegment}
+      nextSegmentStartTime={lesson.segments[currentIndex + 1]?.startTime ?? null}
       playbackRate={playbackRate}
       hasStarted={hasStarted}
+      autoPauseAtSegmentEnd={autoPauseAtSegmentEnd}
       onStart={playCurrentSegment}
       onReplay={playCurrentSegment}
       onPlayStateChange={setIsPlaying}
+      onToggleAutoPause={setAutoPauseAtSegmentEnd}
+      onAdjustSegmentTiming={handleAdjustSegmentTiming}
     />
   );
 

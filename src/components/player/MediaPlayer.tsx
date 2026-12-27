@@ -24,10 +24,29 @@ export interface MediaPlayerProps {
   currentSegment: Segment | null;
   playbackRate: number;
   hasStarted: boolean;
+  nextSegmentStartTime?: number | null;
+  autoPauseAtSegmentEnd?: boolean;
+  onToggleAutoPause?: (enabled: boolean) => void;
+  onAdjustSegmentTiming?: (
+    segmentId: string,
+    deltaStart: number,
+    deltaEnd: number
+  ) => void;
   onStart?: () => void;
   onReplay?: () => void;
   onTimeUpdate?: (currentTime: number) => void;
   onPlayStateChange?: (isPlaying: boolean) => void;
+}
+
+function getEffectiveEnd(
+  segEnd: number,
+  nextStart?: number | null
+): number {
+  const padded = segEnd + 0.25;
+  if (nextStart != null && nextStart > segEnd) {
+    return Math.min(padded, nextStart - 0.05);
+  }
+  return padded;
 }
 
 interface YTPlayerInstance {
@@ -111,6 +130,10 @@ export const MediaPlayer = forwardRef<MediaPlayerHandle, MediaPlayerProps>(
       currentSegment,
       playbackRate,
       hasStarted,
+      nextSegmentStartTime = null,
+      autoPauseAtSegmentEnd = true,
+      onToggleAutoPause,
+      onAdjustSegmentTiming,
       onStart,
       onReplay,
       onTimeUpdate,
@@ -126,6 +149,8 @@ export const MediaPlayer = forwardRef<MediaPlayerHandle, MediaPlayerProps>(
 
     const segmentEndRef = useRef<number | null>(null);
     const currentSegmentRef = useRef<Segment | null>(currentSegment);
+    const nextSegmentStartTimeRef = useRef<number | null>(nextSegmentStartTime);
+    const autoPauseRef = useRef<boolean>(autoPauseAtSegmentEnd);
     const seekGraceUntilRef = useRef<number>(0);
     const pendingSegmentRef = useRef<{ start: number; end: number } | null>(
       null
@@ -142,6 +167,14 @@ export const MediaPlayer = forwardRef<MediaPlayerHandle, MediaPlayerProps>(
       currentSegmentRef.current = currentSegment;
       segmentEndRef.current = currentSegment ? currentSegment.endTime : null;
     }, [currentSegment]);
+
+    useEffect(() => {
+      nextSegmentStartTimeRef.current = nextSegmentStartTime;
+    }, [nextSegmentStartTime]);
+
+    useEffect(() => {
+      autoPauseRef.current = autoPauseAtSegmentEnd;
+    }, [autoPauseAtSegmentEnd]);
 
     const updatePlayState = useCallback(
       (playing: boolean) => {
@@ -173,7 +206,7 @@ export const MediaPlayer = forwardRef<MediaPlayerHandle, MediaPlayerProps>(
     const playSegmentInternal = useCallback(
       (start: number, end: number) => {
         segmentEndRef.current = end;
-        seekGraceUntilRef.current = Date.now() + 650;
+        seekGraceUntilRef.current = Date.now() + 1200;
         if (isYouTube) {
           const player = ytPlayerRef.current;
           if (!player || !ytReady) {
@@ -206,9 +239,13 @@ export const MediaPlayer = forwardRef<MediaPlayerHandle, MediaPlayerProps>(
         const activeTime = isYouTube
           ? ytPlayerRef.current?.getCurrentTime?.() ?? 0
           : htmlMediaRef.current?.currentTime ?? 0;
+        const effectiveEnd = getEffectiveEnd(
+          seg.endTime,
+          nextSegmentStartTimeRef.current
+        );
         if (
-          activeTime >= seg.endTime - 0.15 ||
-          activeTime < seg.startTime - 0.5
+          activeTime >= effectiveEnd - 0.15 ||
+          activeTime < seg.startTime - 1.5
         ) {
           playSegmentInternal(seg.startTime, seg.endTime);
           return;
@@ -314,7 +351,7 @@ export const MediaPlayer = forwardRef<MediaPlayerHandle, MediaPlayerProps>(
                   const { start, end } = pendingSegmentRef.current;
                   pendingSegmentRef.current = null;
                   segmentEndRef.current = end;
-                  seekGraceUntilRef.current = Date.now() + 650;
+                  seekGraceUntilRef.current = Date.now() + 1200;
                   player.seekTo(start, true);
                   player.playVideo();
                   updatePlayState(true);
@@ -332,12 +369,17 @@ export const MediaPlayer = forwardRef<MediaPlayerHandle, MediaPlayerProps>(
                     if (segmentEndRef.current === null) {
                       segmentEndRef.current = seg.endTime;
                     }
+                    const effectiveEnd = getEffectiveEnd(
+                      seg.endTime,
+                      nextSegmentStartTimeRef.current
+                    );
                     const time = player.getCurrentTime?.() ?? 0;
                     if (
                       Date.now() > seekGraceUntilRef.current &&
-                      (time >= seg.endTime - 0.15 || time < seg.startTime - 0.5)
+                      (time >= effectiveEnd - 0.15 ||
+                        time < seg.startTime - 1.5)
                     ) {
-                      seekGraceUntilRef.current = Date.now() + 650;
+                      seekGraceUntilRef.current = Date.now() + 1200;
                       segmentEndRef.current = seg.endTime;
                       player.seekTo(seg.startTime, true);
                     }
@@ -377,12 +419,22 @@ export const MediaPlayer = forwardRef<MediaPlayerHandle, MediaPlayerProps>(
         setCurrentTime(time);
         onTimeUpdate?.(time);
 
-        const segEnd = segmentEndRef.current ?? currentSegmentRef.current?.endTime ?? null;
+        const segEnd =
+          segmentEndRef.current ?? currentSegmentRef.current?.endTime ?? null;
+        const segStart = currentSegmentRef.current?.startTime ?? 0;
         if (segEnd !== null) {
-          if (time < segEnd - 0.25) {
+          const effectiveEnd = getEffectiveEnd(
+            segEnd,
+            nextSegmentStartTimeRef.current
+          );
+          if (time >= segStart - 1.0 && time < effectiveEnd - 0.25) {
             seekGraceUntilRef.current = 0;
           }
-          if (Date.now() > seekGraceUntilRef.current && time >= segEnd - 0.05) {
+          if (
+            autoPauseRef.current !== false &&
+            Date.now() > seekGraceUntilRef.current &&
+            time >= effectiveEnd
+          ) {
             const playingState = window.YT?.PlayerState?.PLAYING ?? 1;
             if (player.getPlayerState?.() === playingState) {
               player.pauseVideo?.();
@@ -403,14 +455,21 @@ export const MediaPlayer = forwardRef<MediaPlayerHandle, MediaPlayerProps>(
       setCurrentTime(time);
       onTimeUpdate?.(time);
 
-      const segEnd = segmentEndRef.current ?? currentSegmentRef.current?.endTime ?? null;
+      const segEnd =
+        segmentEndRef.current ?? currentSegmentRef.current?.endTime ?? null;
+      const segStart = currentSegmentRef.current?.startTime ?? 0;
       if (segEnd !== null) {
-        if (time < segEnd - 0.25) {
+        const effectiveEnd = getEffectiveEnd(
+          segEnd,
+          nextSegmentStartTimeRef.current
+        );
+        if (time >= segStart - 1.0 && time < effectiveEnd - 0.25) {
           seekGraceUntilRef.current = 0;
         }
         if (
+          autoPauseRef.current !== false &&
           Date.now() > seekGraceUntilRef.current &&
-          time >= segEnd - 0.04 &&
+          time >= effectiveEnd &&
           !media.paused
         ) {
           media.pause();
@@ -426,12 +485,16 @@ export const MediaPlayer = forwardRef<MediaPlayerHandle, MediaPlayerProps>(
         if (segmentEndRef.current === null) {
           segmentEndRef.current = seg.endTime;
         }
+        const effectiveEnd = getEffectiveEnd(
+          seg.endTime,
+          nextSegmentStartTimeRef.current
+        );
         if (
           Date.now() > seekGraceUntilRef.current &&
-          (media.currentTime >= seg.endTime - 0.15 ||
-            media.currentTime < seg.startTime - 0.5)
+          (media.currentTime >= effectiveEnd - 0.15 ||
+            media.currentTime < seg.startTime - 1.5)
         ) {
-          seekGraceUntilRef.current = Date.now() + 650;
+          seekGraceUntilRef.current = Date.now() + 1200;
           segmentEndRef.current = seg.endTime;
           media.currentTime = seg.startTime;
         }
@@ -536,6 +599,81 @@ export const MediaPlayer = forwardRef<MediaPlayerHandle, MediaPlayerProps>(
             </div>
           )}
         </div>
+
+        {/* Timing Sync Strip */}
+        {currentSegment && (
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-[var(--bg-elevated)]/70 px-3 py-2 border border-[var(--border-subtle)] text-[11px]">
+            <div className="flex flex-wrap items-center gap-2">
+              <div className="flex items-center gap-1">
+                <span className="text-[var(--text-secondary)]">Đầu câu:</span>
+                <button
+                  type="button"
+                  onClick={() =>
+                    onAdjustSegmentTiming?.(currentSegment.id, -0.5, 0)
+                  }
+                  className="px-1.5 py-0.5 rounded bg-[var(--bg-secondary)] hover:bg-[var(--bg-hover)] text-[var(--text-primary)] border border-[var(--border-subtle)] font-mono cursor-pointer"
+                >
+                  -0.5s
+                </button>
+                <button
+                  type="button"
+                  onClick={() =>
+                    onAdjustSegmentTiming?.(currentSegment.id, 0.5, 0)
+                  }
+                  className="px-1.5 py-0.5 rounded bg-[var(--bg-secondary)] hover:bg-[var(--bg-hover)] text-[var(--text-primary)] border border-[var(--border-subtle)] font-mono cursor-pointer"
+                >
+                  +0.5s
+                </button>
+              </div>
+
+              <div className="flex items-center gap-1">
+                <span className="text-[var(--text-secondary)]">Cuối câu:</span>
+                <button
+                  type="button"
+                  onClick={() =>
+                    onAdjustSegmentTiming?.(currentSegment.id, 0, -0.5)
+                  }
+                  className="px-1.5 py-0.5 rounded bg-[var(--bg-secondary)] hover:bg-[var(--bg-hover)] text-[var(--text-primary)] border border-[var(--border-subtle)] font-mono cursor-pointer"
+                >
+                  -0.5s
+                </button>
+                <button
+                  type="button"
+                  onClick={() =>
+                    onAdjustSegmentTiming?.(currentSegment.id, 0, 0.5)
+                  }
+                  className="px-1.5 py-0.5 rounded bg-[var(--bg-secondary)] hover:bg-[var(--bg-hover)] text-[var(--text-primary)] border border-[var(--border-subtle)] font-mono cursor-pointer"
+                >
+                  +0.5s
+                </button>
+                <button
+                  type="button"
+                  onClick={() =>
+                    onAdjustSegmentTiming?.(currentSegment.id, 0, 1)
+                  }
+                  className="px-1.5 py-0.5 rounded bg-[var(--bg-secondary)] hover:bg-[var(--bg-hover)] text-[var(--text-primary)] border border-[var(--border-subtle)] font-mono cursor-pointer"
+                >
+                  +1s
+                </button>
+              </div>
+            </div>
+
+            <button
+              type="button"
+              aria-pressed={autoPauseAtSegmentEnd !== false}
+              onClick={() =>
+                onToggleAutoPause?.(!(autoPauseAtSegmentEnd !== false))
+              }
+              className={`px-2 py-0.5 rounded font-medium border transition-colors cursor-pointer ${
+                autoPauseAtSegmentEnd !== false
+                  ? 'bg-emerald-500/15 text-emerald-400 border-emerald-500/30'
+                  : 'bg-[var(--bg-secondary)] text-[var(--text-secondary)] border-[var(--border-subtle)] hover:text-[var(--text-primary)]'
+              }`}
+            >
+              Tự dừng cuối câu
+            </button>
+          </div>
+        )}
 
         {/* Big Start / Pause & Replay Controls */}
         <div className="grid grid-cols-2 gap-2.5">

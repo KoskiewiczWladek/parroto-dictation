@@ -220,6 +220,11 @@ export default function App() {
     []
   );
 
+  const handleUpdateLesson = useCallback((updated: Lesson) => {
+    storage.saveLesson(updated);
+    setLessons(storage.getLessons());
+  }, []);
+
   const handleSaveSettings = useCallback((partial: Partial<AppSettings>) => {
     const next = storage.saveSettings(partial);
     setSettings(next);
@@ -252,6 +257,7 @@ export default function App() {
           onOpenShortcuts={() => setShortcutsOpen(true)}
           onProgressChange={refreshProgress}
           onVocabChange={refreshVocab}
+          onUpdateLesson={handleUpdateLesson}
           settingsVersion={settingsVersion}
         />
       ) : (

@@ -1,4 +1,5 @@
 import { storage } from '../storage';
+import { parseTimestampToSeconds } from './subtitleParser';
 import type {
   CefrLevel,
   Segment,
@@ -159,15 +160,90 @@ async function callAiPrompt(prompt: string): Promise<string> {
   return content;
 }
 
+export interface TranscribedSegment {
+  startTime: number;
+  endTime: number;
+  text: string;
+  translationVi: string;
+}
+
 export interface YouTubeTranscriptionResult {
   title: string;
   cefrLevel: CefrLevel;
-  segments: Array<{
-    startTime: number;
-    endTime: number;
-    text: string;
-    translationVi: string;
-  }>;
+  segments: TranscribedSegment[];
+}
+
+function parseTimeField(val: number | string | undefined, fallback: number): number {
+  if (typeof val === 'number') {
+    return Number.isFinite(val) ? Math.max(0, val) : fallback;
+  }
+  if (typeof val === 'string') {
+    const trimmed = val.trim();
+    if (!trimmed) return fallback;
+    const parsed = trimmed.includes(':')
+      ? parseTimestampToSeconds(trimmed)
+      : Number.parseFloat(trimmed);
+    return Number.isFinite(parsed) ? Math.max(0, parsed) : fallback;
+  }
+  return fallback;
+}
+
+export function sanitizeTranscribedSegments(
+  rawSegments: Array<
+    Partial<Omit<Segment, 'startTime' | 'endTime'>> & {
+      startTime?: number | string;
+      endTime?: number | string;
+      start?: number | string;
+      end?: number | string;
+    }
+  >
+): TranscribedSegment[] {
+  const cleaned = rawSegments
+    .filter((s) => typeof s.text === 'string' && s.text.trim().length > 0)
+    .map((s) => {
+      const startTime = parseTimeField(s.startTime ?? s.start, 0);
+      const rawEnd = parseTimeField(s.endTime ?? s.end, startTime + 3);
+      return {
+        startTime,
+        endTime: Math.max(startTime + 0.6, rawEnd),
+        text: String(s.text).replace(/\s+/g, ' ').trim(),
+        translationVi: typeof s.translationVi === 'string' ? s.translationVi.trim() : '',
+      };
+    })
+    .sort((a, b) => a.startTime - b.startTime);
+
+  // Enforce monotonic startTime
+  for (let i = 1; i < cleaned.length; i++) {
+    if (cleaned[i].startTime < cleaned[i - 1].startTime) {
+      cleaned[i].startTime = cleaned[i - 1].startTime;
+    }
+    cleaned[i].endTime = Math.max(cleaned[i].startTime + 0.6, cleaned[i].endTime);
+  }
+
+  // Ensure minimum spoken duration without overlapping next segment
+  for (let i = 0; i < cleaned.length; i++) {
+    const seg = cleaned[i];
+    const wordCount = seg.text.split(/\s+/).filter(Boolean).length;
+    const minDuration = Math.max(1.2, wordCount * 0.28);
+    let endTime = Math.max(seg.startTime + 0.6, seg.endTime);
+
+    if (endTime - seg.startTime < minDuration) {
+      const desiredEnd = seg.startTime + minDuration;
+      if (i < cleaned.length - 1) {
+        const nextStart = cleaned[i + 1].startTime;
+        if (nextStart > endTime) {
+          endTime = Math.min(desiredEnd, nextStart);
+        }
+      } else {
+        endTime = Math.max(endTime, desiredEnd);
+      }
+    }
+
+    seg.startTime = Number(seg.startTime.toFixed(2));
+    seg.endTime = Number(Math.max(seg.startTime + 0.6, endTime).toFixed(2));
+  }
+
+  return cleaned;
 }
 
 /**
@@ -194,7 +270,7 @@ export async function transcribeYouTubeWithGemini(
     );
   }
 
-  const cacheKey = `ai_yt_transcript_${youtubeId}`;
+  const cacheKey = `ai_yt_transcript_v2_${youtubeId}`;
   const cached = storage.getCache<YouTubeTranscriptionResult>(cacheKey);
   if (cached && cached.segments.length > 0) return cached;
 
@@ -202,8 +278,13 @@ export async function transcribeYouTubeWithGemini(
   const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`;
   const watchUrl = `https://www.youtube.com/watch?v=${youtubeId}`;
 
-  const prompt = `Transcribe the spoken English in this YouTube video into accurate dictation sentences with exact timestamps (in seconds) and natural Vietnamese translations.
-Break long monologues into clear, bite-sized sentences (roughly 5-18 words each) ideal for English dictation practice. Skip background music tags like [music] or [applause].
+  const prompt = `Transcribe the spoken English in this YouTube video into accurate dictation sentences with audio-aligned timestamps and natural Vietnamese translations.
+Rules:
+- Return startTime and endTime as total seconds with decimals (e.g. 12.4), NOT MM:SS strings.
+- Ensure endTime is AFTER the final spoken word of that sentence completely finishes, including a ~0.3s trailing margin so the ending is never cut off.
+- Keep each sentence concise (5-15 words) matching one spoken breath or clause.
+- Keep timestamps strictly sequential (non-decreasing startTime) and never clip the end of any sentence.
+- Skip background music or sound effect tags like [music] or [applause].
 Respond strictly in JSON with this exact schema:
 {
   "title": "Short clean title for the video",
@@ -264,7 +345,14 @@ Respond strictly in JSON with this exact schema:
     const parsed = JSON.parse(stripJsonFences(content)) as {
       title?: string;
       cefrLevel?: string;
-      segments?: Array<Partial<Segment> & { start?: number; end?: number }>;
+      segments?: Array<
+        Partial<Omit<Segment, 'startTime' | 'endTime'>> & {
+          startTime?: number | string;
+          endTime?: number | string;
+          start?: number | string;
+          end?: number | string;
+        }
+      >;
     };
 
     const validLevels: CefrLevel[] = ['A1', 'A2', 'B1', 'B2', 'C1', 'C2'];
@@ -273,22 +361,7 @@ Respond strictly in JSON with this exact schema:
       : 'B1';
 
     const rawSegments = Array.isArray(parsed.segments) ? parsed.segments : [];
-    const segments = rawSegments
-      .filter((s) => typeof s.text === 'string' && s.text.trim().length > 0)
-      .map((s) => {
-        const start = Number(s.startTime ?? s.start ?? 0);
-        const end = Number(s.endTime ?? s.end ?? start + 3);
-        const safeStart = Number.isFinite(start) ? Math.max(0, Number(start.toFixed(2))) : 0;
-        const safeEnd = Number.isFinite(end)
-          ? Math.max(safeStart + 0.5, Number(end.toFixed(2)))
-          : safeStart + 3;
-        return {
-          startTime: safeStart,
-          endTime: safeEnd,
-          text: String(s.text).replace(/\s+/g, ' ').trim(),
-          translationVi: typeof s.translationVi === 'string' ? s.translationVi.trim() : '',
-        };
-      });
+    const segments = sanitizeTranscribedSegments(rawSegments);
 
     if (segments.length === 0) {
       throw new AiServiceError(
