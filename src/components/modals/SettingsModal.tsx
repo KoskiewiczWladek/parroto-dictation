@@ -10,8 +10,15 @@ interface SettingsModalProps {
 }
 
 const DEFAULT_MODELS: Record<AiProvider, string> = {
+  claude: 'claude-sonnet-4-20250514',
   gemini: 'gemini-2.5-flash',
   openai: 'gpt-4o-mini',
+};
+
+const PROVIDER_LABELS: Record<AiProvider, string> = {
+  claude: 'Claude (Anthropic)',
+  gemini: 'Gemini',
+  openai: 'OpenAI',
 };
 
 export function SettingsModal({
@@ -67,8 +74,7 @@ export function SettingsModal({
     setAiProvider(provider);
     if (
       !aiModel.trim() ||
-      aiModel === DEFAULT_MODELS.gemini ||
-      aiModel === DEFAULT_MODELS.openai
+      Object.values(DEFAULT_MODELS).includes(aiModel)
     ) {
       setAiModel(DEFAULT_MODELS[provider]);
     }
@@ -122,8 +128,8 @@ export function SettingsModal({
           <span className="block text-sm font-medium text-[var(--text-primary)]">
             Nhà cung cấp AI (Giải thích từ & câu)
           </span>
-          <div className="grid grid-cols-2 gap-2">
-            {(['gemini', 'openai'] as const).map((provider) => (
+          <div className="grid grid-cols-3 gap-2">
+            {(['claude', 'gemini', 'openai'] as const).map((provider) => (
               <button
                 key={provider}
                 type="button"
@@ -135,7 +141,11 @@ export function SettingsModal({
                     : 'border-[var(--border-subtle)] bg-[var(--bg-elevated)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]',
                 ].join(' ')}
               >
-                {provider === 'gemini' ? 'Google Gemini' : 'OpenAI'}
+                {provider === 'claude'
+                  ? 'Claude'
+                  : provider === 'gemini'
+                    ? 'Google Gemini'
+                    : 'OpenAI'}
               </button>
             ))}
           </div>
@@ -147,7 +157,7 @@ export function SettingsModal({
             htmlFor="settings-api-key"
             className="block text-sm font-medium text-[var(--text-primary)]"
           >
-            API Key ({aiProvider === 'gemini' ? 'Gemini' : 'OpenAI'})
+            API Key ({PROVIDER_LABELS[aiProvider]})
           </label>
           <div className="relative">
             <input
@@ -156,7 +166,11 @@ export function SettingsModal({
               value={apiKey}
               onChange={(e) => setApiKey(e.target.value)}
               placeholder={
-                aiProvider === 'gemini' ? 'AIzaSy...' : 'sk-...'
+                aiProvider === 'claude'
+                  ? 'sk-ant-...'
+                  : aiProvider === 'gemini'
+                    ? 'AIzaSy...'
+                    : 'sk-...'
               }
               autoComplete="off"
               className="h-10 w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] pl-3 pr-10 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--accent-primary)] focus:outline-none"

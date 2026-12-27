@@ -40,8 +40,46 @@ async function callAiPrompt(prompt: string): Promise<string> {
   if (!apiKey) {
     throw new AiServiceError(
       'MISSING_API_KEY',
-      'Chưa cấu hình API Key. Vui lòng vào Cài đặt để nhập Gemini hoặc OpenAI API Key.'
+      'Chưa cấu hình API Key. Vui lòng vào Cài đặt để nhập Claude, Gemini hoặc OpenAI API Key.'
     );
+  }
+
+  if (settings.aiProvider === 'claude') {
+    const model = settings.aiModel.trim() || 'claude-sonnet-4-20250514';
+    const response = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'x-api-key': apiKey,
+        'anthropic-version': '2023-06-01',
+        'anthropic-dangerous-direct-browser-access': 'true',
+      },
+      body: JSON.stringify({
+        model,
+        max_tokens: 1024,
+        temperature: 0.2,
+        system:
+          'You are an expert English-Vietnamese language tutor. Always respond with valid JSON only, with no markdown fences or extra text.',
+        messages: [{ role: 'user', content: prompt }],
+      }),
+    });
+
+    if (!response.ok) {
+      const errText = await response.text().catch(() => '');
+      throw new AiServiceError(
+        'API_ERROR',
+        `Claude API lỗi (${response.status}): ${errText.slice(0, 180)}`
+      );
+    }
+
+    const data = (await response.json()) as {
+      content?: Array<{ type?: string; text?: string }>;
+    };
+    const content = data.content?.find((block) => block.type === 'text')?.text;
+    if (!content) {
+      throw new AiServiceError('API_ERROR', 'Claude không trả về nội dung.');
+    }
+    return content;
   }
 
   if (settings.aiProvider === 'openai') {

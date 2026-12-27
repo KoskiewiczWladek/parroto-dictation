@@ -4,7 +4,7 @@ export type DictationMode = 'easy' | 'normal' | 'hard';
 
 export type MediaSourceType = 'youtube' | 'local-audio' | 'local-video';
 
-export type AiProvider = 'gemini' | 'openai';
+export type AiProvider = 'claude' | 'gemini' | 'openai';
 
 export type ThemeMode = 'dark' | 'light';
 

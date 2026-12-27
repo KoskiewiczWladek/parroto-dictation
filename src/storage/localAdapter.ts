@@ -27,9 +27,9 @@ export const DEFAULT_SHORTCUTS: ShortcutMap = {
 
 export const DEFAULT_SETTINGS: AppSettings = {
   theme: 'dark',
-  aiProvider: 'gemini',
+  aiProvider: 'claude',
   apiKey: '',
-  aiModel: 'gemini-2.5-flash',
+  aiModel: 'claude-sonnet-4-20250514',
   autoNext: true,
   soundEffects: true,
   defaultMode: 'normal',
