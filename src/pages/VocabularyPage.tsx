@@ -12,6 +12,7 @@ import {
   Volume2,
   X,
 } from 'lucide-react';
+import { LucianDeleteDialog } from '../components/lucian/LucianDeleteDialog';
 import { VocabReviewModal } from '../components/vocab/VocabReviewModal';
 import { playWordAudio } from '../lib/audioTts';
 import type { VocabFolder, VocabItem } from '../storage/types';
@@ -57,10 +58,9 @@ export function VocabularyPage({
   const [renamingFolderId, setRenamingFolderId] = useState<string | null>(null);
   const [renameDraft, setRenameDraft] = useState('');
 
-  // Delete folder native <dialog> state
+  // Delete folder & bulk delete Lucian #436 dialog states
   const [pendingDeleteFolder, setPendingDeleteFolder] = useState<VocabFolder | null>(null);
-  const deleteFolderDialogRef = useRef<HTMLDialogElement>(null);
-  const bulkDeleteDialogRef = useRef<HTMLDialogElement>(null);
+  const [bulkDeleteOpen, setBulkDeleteOpen] = useState(false);
   const selectAllCheckboxRef = useRef<HTMLInputElement>(null);
 
   // Auto-clear selection when activeFolder changes
@@ -210,18 +210,9 @@ export function VocabularyPage({
 
   const openDeleteFolderDialog = (folder: VocabFolder) => {
     setPendingDeleteFolder(folder);
-    const dialog = deleteFolderDialogRef.current;
-    if (dialog && !dialog.open) {
-      dialog.showModal();
-    }
   };
 
   const closeDeleteFolderDialog = () => {
-    const dialog = deleteFolderDialogRef.current;
-    if (dialog) {
-      dialog.returnValue = '';
-      if (dialog.open) dialog.close();
-    }
     setPendingDeleteFolder(null);
   };
 
@@ -245,18 +236,11 @@ export function VocabularyPage({
   };
 
   const openBulkDeleteDialog = () => {
-    const dialog = bulkDeleteDialogRef.current;
-    if (dialog && !dialog.open) {
-      dialog.showModal();
-    }
+    setBulkDeleteOpen(true);
   };
 
   const closeBulkDeleteDialog = () => {
-    const dialog = bulkDeleteDialogRef.current;
-    if (dialog) {
-      dialog.returnValue = '';
-      if (dialog.open) dialog.close();
-    }
+    setBulkDeleteOpen(false);
   };
 
   const confirmBulkDelete = () => {
@@ -271,7 +255,7 @@ export function VocabularyPage({
       }
       setSelectedIds(new Set());
     }
-    closeBulkDeleteDialog();
+    setBulkDeleteOpen(false);
   };
 
   return (
@@ -762,83 +746,33 @@ export function VocabularyPage({
         onClose={() => setReviewOpen(false)}
       />
 
-      {/* Native <dialog> bulk delete confirmation */}
-      <dialog
-        ref={bulkDeleteDialogRef}
-        aria-labelledby="bulk-delete-title"
-        onCancel={(e) => {
-          e.preventDefault();
-          closeBulkDeleteDialog();
-        }}
-        className="m-auto w-full max-w-md rounded-2xl p-6 shadow-2xl"
-      >
-        <h2
-          id="bulk-delete-title"
-          className="text-lg font-bold text-[var(--text-primary)]"
-        >
-          Xóa {selectedIds.size} từ vựng đã chọn?
-        </h2>
-        <p className="mt-2 text-sm text-[var(--text-secondary)]">
-          Hành động này không thể hoàn tác. Các từ vựng đã chọn sẽ bị xóa vĩnh viễn khỏi kho từ vựng của bạn.
-        </p>
-        <div className="mt-5 flex justify-end gap-2">
-          <button
-            type="button"
-            autoFocus
-            onClick={closeBulkDeleteDialog}
-            className="rounded-xl border border-[var(--border-strong)] bg-[var(--bg-elevated)] px-4 py-2 text-sm font-medium text-[var(--text-primary)] hover:bg-[var(--bg-hover)]"
-          >
-            Hủy
-          </button>
-          <button
-            type="button"
-            onClick={confirmBulkDelete}
-            className="rounded-xl bg-rose-600 px-4 py-2 text-sm font-semibold text-white hover:bg-rose-500"
-          >
-            Xác nhận xóa
-          </button>
-        </div>
-      </dialog>
+      {/* Lucian #436 bulk delete confirmation */}
+      <LucianDeleteDialog
+        open={bulkDeleteOpen}
+        title={`Xóa ${selectedIds.size} từ vựng đã chọn?`}
+        description="Hành động này không thể hoàn tác. Các từ vựng đã chọn sẽ bị xóa vĩnh viễn khỏi kho từ vựng của bạn."
+        confirmLabel="Xác nhận xóa"
+        cancelLabel="Hủy"
+        onCancel={closeBulkDeleteDialog}
+        onConfirm={confirmBulkDelete}
+      />
 
-      {/* Native <dialog> delete folder confirmation */}
-      <dialog
-        ref={deleteFolderDialogRef}
-        aria-labelledby="delete-folder-title"
-        onCancel={(e) => {
-          e.preventDefault();
-          closeDeleteFolderDialog();
-        }}
-        className="m-auto w-full max-w-md rounded-2xl p-6 shadow-2xl"
-      >
-        <h2
-          id="delete-folder-title"
-          className="text-lg font-bold text-[var(--text-primary)]"
-        >
-          Xóa thư mục "{pendingDeleteFolder?.name}"?
-        </h2>
-        <p className="mt-2 text-sm text-[var(--text-secondary)]">
-          Các từ vựng bên trong thư mục này sẽ được giữ nguyên và tự động chuyển về{' '}
-          <strong className="text-[var(--text-primary)]">Chưa phân loại</strong>{' '}
-          (không bị xóa).
-        </p>
-        <div className="mt-5 flex justify-end gap-2">
-          <button
-            type="button"
-            autoFocus
-            onClick={closeDeleteFolderDialog}
-            className="rounded-xl border border-[var(--border-strong)] bg-[var(--bg-elevated)] px-4 py-2 text-sm font-medium text-[var(--text-primary)] hover:bg-[var(--bg-hover)]"
-          >
-            Hủy
-          </button>
-          <button
-            type="button"
-            onClick={confirmDeleteFolder}
-            className="rounded-xl bg-rose-600 px-4 py-2 text-sm font-semibold text-white hover:bg-rose-500"
-          >
-            Xóa thư mục
-          </button>
-        </div>
-      </dialog>
+      {/* Lucian #436 delete folder confirmation */}
+      <LucianDeleteDialog
+        open={pendingDeleteFolder !== null}
+        title={`Xóa thư mục "${pendingDeleteFolder?.name ?? ''}"?`}
+        description={
+          <>
+            Các từ vựng bên trong thư mục này sẽ được giữ nguyên và tự động chuyển về{' '}
+            <strong className="text-[var(--text-primary)]">Chưa phân loại</strong>{' '}
+            (không bị xóa).
+          </>
+        }
+        confirmLabel="Xóa thư mục"
+        cancelLabel="Hủy"
+        onCancel={closeDeleteFolderDialog}
+        onConfirm={confirmDeleteFolder}
+      />
     </div>
   );
 }

@@ -23,6 +23,9 @@ import {
 import { EasyNormalInput } from '../components/dictation/EasyNormalInput';
 import { HardInput } from '../components/dictation/HardInput';
 import { TranscriptPanel } from '../components/dictation/TranscriptPanel';
+import { LucianCelebrationBanner } from '../components/lucian/LucianCelebrationBanner';
+import { LucianSegmentedTabs } from '../components/lucian/LucianSegmentedTabs';
+import { LucianTooltip } from '../components/lucian/LucianTooltip';
 import { WordPopover } from '../components/dictionary/WordPopover';
 import { ResizableSplitPane } from '../components/layout/ResizableSplitPane';
 import {
@@ -120,6 +123,23 @@ export function DictationPage({
   const [progress, setProgress] = useState<LessonProgress | undefined>(() =>
     storage.getLessonProgress(lesson.id)
   );
+  const [celebrationOpen, setCelebrationOpen] = useState(false);
+  const prevCompletionRef = useRef<number>(
+    storage.getLessonProgress(lesson.id)?.completionPercent ?? 0
+  );
+
+  // Trigger Lucian #093 celebration only when transitioning from <100% to 100%
+  useEffect(() => {
+    const currentPct = progress?.completionPercent ?? 0;
+    if (
+      lesson.segments.length > 0 &&
+      prevCompletionRef.current < 100 &&
+      currentPct >= 100
+    ) {
+      setCelebrationOpen(true);
+    }
+    prevCompletionRef.current = currentPct;
+  }, [progress?.completionPercent, lesson.segments.length]);
 
   const [currentIndex, setCurrentIndex] = useState<number>(() => {
     const saved = storage.getLessonProgress(lesson.id)?.lastSegmentIndex ?? 0;
@@ -617,26 +637,13 @@ export function DictationPage({
     <div className="flex flex-col h-full bg-[var(--bg-primary)] p-4 sm:p-6 gap-5">
       {/* Mode Selector + Sentence Counter + Reveal All */}
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div
-          role="group"
-          aria-label="Chế độ luyện tập"
-          className="inline-flex rounded-xl bg-[var(--bg-secondary)] p-1 border border-[var(--border-subtle)]"
-        >
-          {MODE_LABELS.map((m) => (
-            <button
-              key={m.id}
-              type="button"
-              onClick={() => setMode(m.id)}
-              className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
-                mode === m.id
-                  ? 'bg-[var(--accent-secondary)] text-white shadow-sm'
-                  : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
-              }`}
-            >
-              {m.label}
-            </button>
-          ))}
-        </div>
+        <LucianSegmentedTabs
+          ariaLabel="Chế độ luyện tập"
+          value={mode}
+          onChange={setMode}
+          size="sm"
+          options={MODE_LABELS}
+        />
 
         <div className="flex items-center gap-2.5">
           <span className="text-xs font-medium text-[var(--text-secondary)] bg-[var(--bg-secondary)] px-3 py-1.5 rounded-lg border border-[var(--border-subtle)]">
@@ -699,51 +706,55 @@ export function DictationPage({
       {/* Transport Bar */}
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-secondary)] px-4 py-3">
         <div className="flex items-center gap-1.5">
-          <button
-            type="button"
-            disabled={currentIndex <= 0}
-            onClick={() => goToSegment(currentIndex - 1, true)}
-            aria-label="Câu trước"
-            title={`Câu trước (${settings.shortcuts.prevSentence})`}
-            className="p-2 rounded-lg bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] text-[var(--text-primary)] disabled:opacity-40 disabled:cursor-not-allowed transition-colors cursor-pointer"
-          >
-            <ChevronLeft className="w-4 h-4" />
-          </button>
+          <LucianTooltip label="Câu trước" shortcut={settings.shortcuts.prevSentence}>
+            <button
+              type="button"
+              disabled={currentIndex <= 0}
+              onClick={() => goToSegment(currentIndex - 1, true)}
+              aria-label="Câu trước"
+              className="p-2 rounded-lg bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] text-[var(--text-primary)] disabled:opacity-40 disabled:cursor-not-allowed transition-colors cursor-pointer"
+            >
+              <ChevronLeft className="w-4 h-4" />
+            </button>
+          </LucianTooltip>
 
-          <button
-            type="button"
-            onClick={playCurrentSegment}
-            aria-label="Phát lại câu"
-            title={`Phát lại (${settings.shortcuts.replaySentence})`}
-            className="p-2 rounded-lg bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] text-[var(--text-primary)] transition-colors cursor-pointer"
-          >
-            <RotateCcw className="w-4 h-4" />
-          </button>
+          <LucianTooltip label="Phát lại câu" shortcut={settings.shortcuts.replaySentence}>
+            <button
+              type="button"
+              onClick={playCurrentSegment}
+              aria-label="Phát lại câu"
+              className="p-2 rounded-lg bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] text-[var(--text-primary)] transition-colors cursor-pointer"
+            >
+              <RotateCcw className="w-4 h-4" />
+            </button>
+          </LucianTooltip>
 
-          <button
-            type="button"
-            onClick={() => playerRef.current?.togglePlay()}
-            aria-label={isPlaying ? 'Tạm dừng' : 'Phát'}
-            title={`Phát / Tạm dừng (${settings.shortcuts.playPause})`}
-            className="p-2.5 rounded-xl bg-[var(--accent-secondary)] hover:bg-[var(--accent-primary)] text-white transition-colors cursor-pointer"
-          >
-            {isPlaying ? (
-              <Pause className="w-4 h-4" />
-            ) : (
-              <Play className="w-4 h-4 fill-current" />
-            )}
-          </button>
+          <LucianTooltip label={isPlaying ? 'Tạm dừng' : 'Phát'} shortcut={settings.shortcuts.playPause}>
+            <button
+              type="button"
+              onClick={() => playerRef.current?.togglePlay()}
+              aria-label={isPlaying ? 'Tạm dừng' : 'Phát'}
+              className="p-2.5 rounded-xl bg-[var(--accent-secondary)] hover:bg-[var(--accent-primary)] text-white transition-colors cursor-pointer"
+            >
+              {isPlaying ? (
+                <Pause className="w-4 h-4" />
+              ) : (
+                <Play className="w-4 h-4 fill-current" />
+              )}
+            </button>
+          </LucianTooltip>
 
-          <button
-            type="button"
-            disabled={currentIndex >= lesson.segments.length - 1}
-            onClick={() => goToSegment(currentIndex + 1, true)}
-            aria-label="Câu tiếp theo"
-            title={`Câu tiếp theo (${settings.shortcuts.nextSentence})`}
-            className="p-2 rounded-lg bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] text-[var(--text-primary)] disabled:opacity-40 disabled:cursor-not-allowed transition-colors cursor-pointer"
-          >
-            <ChevronRight className="w-4 h-4" />
-          </button>
+          <LucianTooltip label="Câu tiếp theo" shortcut={settings.shortcuts.nextSentence}>
+            <button
+              type="button"
+              disabled={currentIndex >= lesson.segments.length - 1}
+              onClick={() => goToSegment(currentIndex + 1, true)}
+              aria-label="Câu tiếp theo"
+              className="p-2 rounded-lg bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] text-[var(--text-primary)] disabled:opacity-40 disabled:cursor-not-allowed transition-colors cursor-pointer"
+            >
+              <ChevronRight className="w-4 h-4" />
+            </button>
+          </LucianTooltip>
 
           {/* Speed Menu */}
           <div className="relative ml-1">
@@ -964,25 +975,27 @@ export function DictationPage({
             <span>{hideTranscript ? 'Hiện Transcript' : 'Ẩn Transcript'}</span>
           </button>
 
-          <button
-            type="button"
-            onClick={onOpenShortcuts}
-            aria-label="Phím tắt"
-            title="Phím tắt"
-            className="p-2 rounded-lg bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] border border-[var(--border-subtle)] transition-colors cursor-pointer"
-          >
-            <Keyboard className="w-4 h-4" />
-          </button>
+          <LucianTooltip label="Phím tắt">
+            <button
+              type="button"
+              onClick={onOpenShortcuts}
+              aria-label="Phím tắt"
+              className="p-2 rounded-lg bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] border border-[var(--border-subtle)] transition-colors cursor-pointer"
+            >
+              <Keyboard className="w-4 h-4" />
+            </button>
+          </LucianTooltip>
 
-          <button
-            type="button"
-            onClick={onOpenSettings}
-            aria-label="Cài đặt"
-            title="Cài đặt"
-            className="p-2 rounded-lg bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] border border-[var(--border-subtle)] transition-colors cursor-pointer"
-          >
-            <Settings className="w-4 h-4" />
-          </button>
+          <LucianTooltip label="Cài đặt">
+            <button
+              type="button"
+              onClick={onOpenSettings}
+              aria-label="Cài đặt"
+              className="p-2 rounded-lg bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] border border-[var(--border-subtle)] transition-colors cursor-pointer"
+            >
+              <Settings className="w-4 h-4" />
+            </button>
+          </LucianTooltip>
         </div>
       </header>
 
@@ -1059,6 +1072,17 @@ export function DictationPage({
           </button>
         </div>
       </dialog>
+      {/* Lucian #093 Lesson Completion Celebration */}
+      <LucianCelebrationBanner
+        open={celebrationOpen}
+        lessonTitle={lesson.title}
+        totalSegments={lesson.segments.length}
+        onDismiss={() => setCelebrationOpen(false)}
+        onBackHome={() => {
+          setCelebrationOpen(false);
+          onBack();
+        }}
+      />
     </div>
   );
 }

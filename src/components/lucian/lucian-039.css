@@ -1,0 +1,74 @@
+/* Lucian UX/UI Prompt #039 · MIT License (c) 2026 Seokwoooo · https://lucianlabs.dev/uxui-prompt/#039 */
+.u039 {
+  position: relative;
+  display: inline-flex;
+  max-width: 100%;
+}
+
+.u039-tabs {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 4px;
+  border-radius: 12px;
+  background: var(--ux-surface-2);
+  border: 1px solid var(--ux-line);
+  max-width: 100%;
+  overflow-x: auto;
+}
+
+.u039-pill {
+  position: absolute;
+  top: 4px;
+  bottom: 4px;
+  left: 0;
+  width: var(--w, 0px);
+  transform: translateX(var(--x, 0px));
+  border-radius: 8px;
+  background: var(--ux-surface);
+  box-shadow:
+    0 1px 3px var(--ux-shadow),
+    0 0 0 1px var(--ux-line-2);
+  transition:
+    transform 0.38s var(--ux-spring),
+    width 0.38s var(--ux-spring);
+  pointer-events: none;
+}
+
+.u039-tab {
+  position: relative;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 7px 14px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--ux-ink-2);
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: color 0.2s var(--ux-ease);
+}
+
+.u039--sm .u039-tab {
+  padding: 5px 12px;
+  font-size: 12px;
+}
+
+.u039-tab:hover:not(:disabled) {
+  color: var(--ux-ink);
+}
+
+.u039-tab[aria-selected="true"] {
+  color: var(--ux-accent);
+}
+
+.u039-tab:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}

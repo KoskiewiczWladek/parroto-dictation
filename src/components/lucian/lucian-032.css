@@ -1,0 +1,199 @@
+/* Lucian UX/UI Prompt #032 · MIT License (c) 2026 Seokwoooo · https://lucianlabs.dev/uxui-prompt/#032 */
+.u032 {
+  position: relative;
+  width: 100%;
+}
+
+.u032-zone {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: 148px;
+  padding: 20px 16px;
+  border: 0;
+  border-radius: 20px;
+  background: var(--ux-surface-2);
+  color: var(--ux-ink);
+  cursor: pointer;
+  text-align: center;
+  transition:
+    transform 0.5s var(--ux-spring),
+    background-color 0.3s var(--ux-ease);
+}
+
+.u032-zone:focus-visible {
+  outline: 2px solid var(--ux-accent);
+  outline-offset: 3px;
+}
+
+.u032-zone svg.u032-dash {
+  position: absolute;
+  left: 1px;
+  top: 1px;
+  width: calc(100% - 2px);
+  height: calc(100% - 2px);
+  overflow: visible;
+  pointer-events: none;
+}
+
+.u032-dash rect {
+  fill: none;
+  stroke: var(--ux-line-2);
+  stroke-width: 2;
+  stroke-dasharray: 8 7;
+  transition: stroke 0.3s var(--ux-ease);
+}
+
+.u032-zone:hover .u032-dash rect,
+.u032.is-over .u032-dash rect {
+  stroke: var(--ux-accent);
+  animation: u032-march 0.9s linear infinite;
+}
+
+@keyframes u032-march {
+  to {
+    stroke-dashoffset: -30;
+  }
+}
+
+.u032.is-over .u032-zone {
+  transform: scale(1.02);
+  background: color-mix(in srgb, var(--ux-accent) 9%, var(--ux-surface-2));
+}
+
+.u032-orb {
+  width: 48px;
+  height: 48px;
+  border-radius: 16px;
+  display: grid;
+  place-items: center;
+  color: var(--ux-accent-ink);
+  background: linear-gradient(140deg, var(--ux-accent), var(--accent-secondary));
+  box-shadow: 0 14px 24px -14px rgba(232, 93, 53, 0.72);
+  transition: transform 0.5s var(--ux-spring);
+}
+
+.u032-orb svg {
+  width: 24px;
+  height: 24px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.u032-zone:hover .u032-orb {
+  transform: translateY(-3px);
+}
+
+.u032.is-over .u032-orb {
+  transform: translateY(-6px) scale(1.08) rotate(-6deg);
+}
+
+.u032-zone b {
+  margin-top: 10px;
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.u032-zone b em {
+  font-style: normal;
+  color: var(--ux-accent);
+}
+
+.u032-zone small {
+  margin-top: 3px;
+  font-size: 12px;
+  color: var(--ux-ink-3);
+}
+
+.u032-file {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.u032-done {
+  margin-top: 10px;
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 14px;
+  background: var(--ux-surface);
+  box-shadow: 0 0 0 1px var(--ux-line);
+  overflow: hidden;
+  animation: u032-in 0.45s var(--ux-spring);
+}
+
+@keyframes u032-in {
+  from {
+    transform: translateY(-8px) scale(0.97);
+    opacity: 0;
+  }
+}
+
+.u032-done-ic {
+  width: 32px;
+  height: 36px;
+  flex: none;
+  border-radius: 8px;
+  display: grid;
+  place-items: end center;
+  padding-bottom: 4px;
+  font-size: 8px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  color: var(--ux-accent-ink);
+  background: var(--ux-accent);
+}
+
+.u032-done-meta {
+  flex: 1;
+  min-width: 0;
+}
+
+.u032-done-meta b {
+  display: block;
+  font-size: 13px;
+  font-weight: 650;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.u032-done-meta small {
+  display: block;
+  font-size: 11.5px;
+  color: var(--ux-mint);
+  font-weight: 600;
+}
+
+.u032-done-check {
+  width: 26px;
+  height: 26px;
+  flex: none;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: var(--ux-mint);
+  color: #fff;
+}
+
+.u032-done-check svg {
+  width: 14px;
+  height: 14px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}

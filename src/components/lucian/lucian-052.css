@@ -1,0 +1,96 @@
+/* Lucian UX/UI Prompt #052 · MIT License (c) 2026 Seokwoooo · https://lucianlabs.dev/uxui-prompt/#052 */
+.u052 {
+  --ry: 0deg;
+  --tilt: 0deg;
+  --sh: 50%;
+  position: relative;
+  width: 100%;
+  max-width: 100%;
+  perspective: 1100px;
+}
+
+.u052-card {
+  position: relative;
+  width: 100%;
+  min-height: 232px;
+  border-radius: 20px;
+  transform-style: preserve-3d;
+  transform: rotateX(var(--tilt)) rotateY(var(--ry));
+  transition: transform 0.75s var(--ux-spring);
+  cursor: grab;
+  touch-action: pan-y;
+  outline: none;
+}
+
+.u052-card.drag {
+  transition: none;
+  cursor: grabbing;
+}
+
+.u052-card:focus-visible .u052-f {
+  box-shadow:
+    0 0 0 3px var(--ux-accent),
+    0 24px 40px -24px var(--ux-shadow-strong);
+}
+
+.u052-f {
+  position: relative;
+  min-height: 232px;
+  width: 100%;
+  border-radius: 20px;
+  overflow: hidden;
+  -webkit-backface-visibility: hidden;
+  backface-visibility: hidden;
+  background: var(--ux-surface-2);
+  border: 1px solid var(--ux-line-2);
+  box-shadow: 0 24px 40px -24px var(--ux-shadow-strong);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 24px;
+}
+
+.u052-front::before {
+  content: "";
+  position: absolute;
+  inset: -40%;
+  pointer-events: none;
+  background: linear-gradient(
+    115deg,
+    transparent 35%,
+    color-mix(in srgb, var(--ux-accent) 18%, transparent) 46%,
+    rgba(255, 255, 255, 0.14) 53%,
+    color-mix(in srgb, var(--ux-mint) 14%, transparent) 60%,
+    transparent 70%
+  );
+  transform: translateX(calc(var(--sh) - 50%));
+  transition: transform 0.75s var(--ux-spring);
+}
+
+.u052-card.drag .u052-front::before {
+  transition: none;
+}
+
+.u052-back {
+  position: absolute;
+  inset: 0;
+  transform: rotateY(180deg);
+  background: linear-gradient(
+    160deg,
+    var(--ux-surface-2),
+    color-mix(in srgb, var(--ux-mint) 10%, var(--ux-surface-2))
+  );
+}
+
+.u052-content {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+}

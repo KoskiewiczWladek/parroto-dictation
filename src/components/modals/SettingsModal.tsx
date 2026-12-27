@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Eye, EyeOff, Moon, Settings, Sun, X } from 'lucide-react';
+import { LucianStretchySwitch } from '../lucian/LucianStretchySwitch';
 import type { AiProvider, AppSettings } from '../../storage/types';
 
 interface SettingsModalProps {
@@ -213,39 +214,23 @@ export function SettingsModal({
 
         {/* Toggles */}
         <div className="space-y-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)]/60 p-4">
-          <label className="flex cursor-pointer items-center justify-between gap-3">
-            <div>
-              <div className="text-sm font-medium text-[var(--text-primary)]">
-                Tự động chuyển câu
-              </div>
-              <div className="text-xs text-[var(--text-secondary)]">
-                Tự chuyển sang câu tiếp theo sau khi gõ đúng
-              </div>
-            </div>
-            <input
-              type="checkbox"
-              checked={autoNext}
-              onChange={(e) => setAutoNext(e.target.checked)}
-              className="h-4 w-4 accent-sky-500"
-            />
-          </label>
+          <LucianStretchySwitch
+            id="settings-auto-next"
+            checked={autoNext}
+            onChange={setAutoNext}
+            label="Tự động chuyển câu"
+            description="Tự chuyển sang câu tiếp theo sau khi gõ đúng"
+          />
 
-          <label className="flex cursor-pointer items-center justify-between gap-3 border-t border-[var(--border-subtle)] pt-3">
-            <div>
-              <div className="text-sm font-medium text-[var(--text-primary)]">
-                Hiệu ứng âm thanh
-              </div>
-              <div className="text-xs text-[var(--text-secondary)]">
-                Phát âm thanh phản hồi khi đúng từ / hoàn thành câu
-              </div>
-            </div>
-            <input
-              type="checkbox"
+          <div className="border-t border-[var(--border-subtle)] pt-3">
+            <LucianStretchySwitch
+              id="settings-sound-effects"
               checked={soundEffects}
-              onChange={(e) => setSoundEffects(e.target.checked)}
-              className="h-4 w-4 accent-sky-500"
+              onChange={setSoundEffects}
+              label="Hiệu ứng âm thanh"
+              description="Phát âm thanh phản hồi khi đúng từ / hoàn thành câu"
             />
-          </label>
+          </div>
 
           <div className="flex items-center justify-between gap-3 border-t border-[var(--border-subtle)] pt-3">
             <div>

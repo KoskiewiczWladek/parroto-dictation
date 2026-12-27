@@ -1,0 +1,83 @@
+/* Lucian UX/UI Prompt #437 · MIT License (c) 2026 Seokwoooo · https://lucianlabs.dev/uxui-prompt/#437 */
+.u437-wrap {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+}
+
+.u437-tip {
+  position: fixed;
+  left: 0;
+  top: 0;
+  z-index: 60;
+  transform: translate(var(--x, 0px), var(--y, 0px));
+  pointer-events: none;
+}
+
+.u437-tip.is-glide {
+  transition: transform 0.42s cubic-bezier(0.3, 1.35, 0.5, 1);
+}
+
+.u437-in {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 30px;
+  padding: 0 7px 0 10px;
+  border-radius: 9px;
+  white-space: nowrap;
+  font-size: 12px;
+  font-weight: 600;
+  background: var(--ux-surface-3);
+  color: var(--ux-ink);
+  box-shadow:
+    0 8px 20px -8px var(--ux-shadow-strong),
+    0 0 0 1px var(--ux-line-2);
+  transform-origin: var(--ax, 50%) 100%;
+  opacity: 0;
+  transform: translateY(6px) scale(0.7);
+  transition:
+    opacity 0.14s var(--ux-ease),
+    transform 0.16s var(--ux-ease);
+}
+
+.u437-tip.is-on .u437-in {
+  opacity: 1;
+  transform: none;
+  transition:
+    opacity 0.16s var(--ux-ease),
+    transform 0.45s cubic-bezier(0.3, 1.6, 0.5, 1);
+}
+
+.u437-in kbd {
+  display: inline-flex;
+  gap: 2px;
+}
+
+.u437-in kbd span {
+  min-width: 18px;
+  height: 18px;
+  padding: 0 4px;
+  border-radius: 5px;
+  display: grid;
+  place-items: center;
+  background: color-mix(in srgb, currentColor 14%, transparent);
+  font: inherit;
+  font-size: 10.5px;
+  font-weight: 700;
+  opacity: 0.9;
+}
+
+.u437-ar {
+  position: absolute;
+  left: var(--ax, 50%);
+  bottom: -4px;
+  width: 8px;
+  height: 8px;
+  margin-left: -4px;
+  transform: rotate(45deg);
+  border-radius: 2px;
+  background: inherit;
+  transition: left 0.42s cubic-bezier(0.3, 1.35, 0.5, 1);
+}

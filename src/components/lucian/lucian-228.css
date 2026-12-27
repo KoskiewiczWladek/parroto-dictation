@@ -1,0 +1,43 @@
+/* Lucian UX/UI Prompt #228 · MIT License (c) 2026 Seokwoooo · https://lucianlabs.dev/uxui-prompt/#228 */
+.u228-gd {
+  position: relative;
+}
+
+.u228-c {
+  position: relative;
+  border-radius: 1rem;
+  padding: 1.5px;
+  --cx: -500px;
+  --cy: -500px;
+  --o: 0;
+  background:
+    radial-gradient(
+      240px circle at var(--cx) var(--cy),
+      color-mix(in srgb, var(--ux-accent) calc(var(--o) * 100%), transparent),
+      color-mix(in srgb, var(--accent-secondary) calc(var(--o) * 52%), transparent) 42%,
+      transparent 72%
+    ),
+    var(--ux-line);
+  box-shadow: var(--shadow-card);
+  transition: transform 0.28s var(--ux-ease);
+}
+
+.u228-c:hover {
+  transform: translateY(-2px);
+}
+
+.u228-in {
+  position: relative;
+  height: 100%;
+  border-radius: calc(1rem - 1.5px);
+  background:
+    radial-gradient(
+      320px circle at var(--cx) var(--cy),
+      color-mix(in srgb, var(--ux-accent) calc(var(--o) * 10%), transparent),
+      transparent 60%
+    ),
+    var(--ux-surface);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}

@@ -1,0 +1,176 @@
+/* Lucian UX/UI Prompt #002 · MIT License (c) 2026 Seokwoooo · https://lucianlabs.dev/uxui-prompt/#002 */
+.u002 {
+  --bg: var(--ux-accent);
+  --fg: var(--ux-accent-ink);
+  --blob: linear-gradient(135deg, #f59e0b, #e85d35 60%, #d9480f);
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  max-width: 100%;
+}
+
+.u002-mag {
+  transition: translate 0.9s var(--ux-spring);
+}
+
+.u002-btn {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  height: 48px;
+  padding: 0 6px 0 22px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--bg);
+  color: var(--fg);
+  overflow: hidden;
+  isolation: isolate;
+  cursor: pointer;
+  box-shadow:
+    0 16px 30px -16px rgba(232, 93, 53, 0.55),
+    0 0 0 1px color-mix(in srgb, var(--fg) 10%, transparent);
+  transition:
+    transform 0.6s var(--ux-spring),
+    box-shadow 0.6s var(--ux-ease);
+}
+
+.u002-btn:hover {
+  box-shadow:
+    0 22px 38px -16px rgba(232, 93, 53, 0.72),
+    0 0 0 1px transparent;
+}
+
+.u002-btn:active {
+  transform: scale(0.96);
+}
+
+.u002-btn:focus-visible {
+  outline: 2px solid var(--ux-accent);
+  outline-offset: 4px;
+}
+
+.u002-fill {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: var(--blob);
+  clip-path: circle(18px at calc(100% - 24px) 50%);
+  transition: clip-path 0.8s var(--ux-ease);
+}
+
+.u002-btn:hover .u002-fill,
+.u002-btn:focus-visible .u002-fill {
+  clip-path: circle(160% at calc(100% - 24px) 50%);
+}
+
+.u002-txt {
+  position: relative;
+  overflow: hidden;
+  padding: 2px 0;
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  white-space: nowrap;
+  transition:
+    translate 0.7s var(--ux-spring),
+    color 0.5s var(--ux-ease);
+}
+
+.u002-btn:hover .u002-txt,
+.u002-btn:focus-visible .u002-txt {
+  color: #fff;
+}
+
+.u002-txt span {
+  display: block;
+  transition:
+    transform 0.6s var(--ux-spring),
+    opacity 0.35s var(--ux-ease);
+}
+
+.u002-txt span + span {
+  position: absolute;
+  left: 0;
+  top: 2px;
+  transform: translateY(130%);
+  opacity: 0;
+}
+
+.u002[data-state="go"] .u002-txt span:first-child {
+  transform: translateY(-130%);
+  opacity: 0;
+}
+
+.u002[data-state="go"] .u002-txt span + span {
+  transform: none;
+  opacity: 1;
+}
+
+.u002-orb {
+  position: relative;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  color: #fff;
+  overflow: hidden;
+  flex: none;
+  transition: translate 0.7s var(--ux-spring);
+}
+
+.u002-orb svg {
+  position: absolute;
+  width: 17px;
+  height: 17px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.u002-orb svg:last-child {
+  transform: translateX(-38px);
+}
+
+.u002[data-state="go"] .u002-orb svg:first-child {
+  animation: u002-out 0.55s var(--ux-ease) forwards;
+}
+
+.u002[data-state="go"] .u002-orb svg:last-child {
+  animation: u002-in 0.6s var(--ux-spring) 0.22s forwards;
+}
+
+@keyframes u002-out {
+  to {
+    transform: translateX(38px);
+  }
+}
+
+@keyframes u002-in {
+  to {
+    transform: none;
+  }
+}
+
+.u002-glow {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 110%;
+  height: 130%;
+  transform: translate(-50%, -50%);
+  border-radius: 999px;
+  background: var(--blob);
+  filter: blur(22px);
+  opacity: 0;
+  z-index: -1;
+  pointer-events: none;
+  transition: opacity 0.7s var(--ux-ease);
+}
+
+.u002:hover .u002-glow {
+  opacity: 0.35;
+}

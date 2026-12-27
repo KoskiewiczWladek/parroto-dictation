@@ -5,10 +5,10 @@ import {
   FileText,
   Loader2,
   Sparkles,
-  Upload,
   Video,
   X,
 } from 'lucide-react';
+import { LucianDropZone } from '../lucian/LucianDropZone';
 import { transcribeYouTubeWithGemini } from '../../lib/aiService';
 import {
   extractYouTubeId,
@@ -321,20 +321,14 @@ export function ImportLessonModal({
             >
               Chọn file Audio hoặc Video (.mp3, .wav, .mp4, .webm...)
             </label>
-            <label
-              htmlFor="import-local-media"
-              className="flex cursor-pointer items-center justify-center gap-2 rounded-xl border border-dashed border-[var(--border-strong)] bg-[var(--bg-elevated)]/60 px-4 py-4 text-sm text-[var(--text-secondary)] hover:border-[var(--accent-primary)] hover:text-[var(--text-primary)]"
-            >
-              <Upload className="h-4 w-4 text-sky-400" aria-hidden="true" />
-              <span>{localFileName || 'Nhấn để chọn file từ máy tính'}</span>
-              <input
-                id="import-local-media"
-                type="file"
-                accept="audio/*,video/*"
-                onChange={(e) => handleLocalMediaFile(e.target.files?.[0])}
-                className="sr-only"
-              />
-            </label>
+            <LucianDropZone
+              inputId="import-local-media"
+              accept="audio/*,video/*"
+              fileName={localFileName || undefined}
+              idleTitle="Kéo thả file vào đây hoặc"
+              idleSubtitle="Hỗ trợ MP3, WAV, M4A, MP4, WebM"
+              onFileSelect={handleLocalMediaFile}
+            />
           </div>
         )}
 

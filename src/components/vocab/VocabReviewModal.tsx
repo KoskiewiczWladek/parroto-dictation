@@ -10,6 +10,8 @@ import {
   X,
   XCircle,
 } from 'lucide-react';
+import { LucianFlipFlashcard } from '../lucian/LucianFlipFlashcard';
+import { LucianSegmentedTabs } from '../lucian/LucianSegmentedTabs';
 import { playWordAudio } from '../../lib/audioTts';
 import type { VocabItem } from '../../storage/types';
 
@@ -293,52 +295,31 @@ export function VocabReviewModal({
       </div>
 
       {/* Mode Tabs */}
-      <div className="px-5 pt-4 space-y-2">
-        <div
-          role="group"
-          aria-label="Chế độ ôn tập"
-          className="grid grid-cols-3 gap-2 p-1 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-subtle)]"
-        >
-          <button
-            type="button"
-            disabled={!canUseQuiz}
-            onClick={() => handleModeChange('quiz')}
-            className={`inline-flex items-center justify-center gap-1.5 py-2 px-3 rounded-lg text-xs font-semibold transition-colors cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed ${
-              mode === 'quiz'
-                ? 'bg-sky-500 text-slate-950'
-                : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
-            }`}
-          >
-            <HelpCircle className="w-3.5 h-3.5" />
-            <span>Trắc nghiệm</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => handleModeChange('flashcard')}
-            className={`inline-flex items-center justify-center gap-1.5 py-2 px-3 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
-              mode === 'flashcard'
-                ? 'bg-sky-500 text-slate-950'
-                : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
-            }`}
-          >
-            <Layers className="w-3.5 h-3.5" />
-            <span>Flashcard</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => handleModeChange('typing')}
-            className={`inline-flex items-center justify-center gap-1.5 py-2 px-3 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
-              mode === 'typing'
-                ? 'bg-sky-500 text-slate-950'
-                : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
-            }`}
-          >
-            <Type className="w-3.5 h-3.5" />
-            <span>Gõ từ</span>
-          </button>
-        </div>
+      <div className="px-5 pt-4 space-y-2 flex flex-col items-center">
+        <LucianSegmentedTabs
+          ariaLabel="Chế độ ôn tập"
+          value={mode}
+          onChange={handleModeChange}
+          size="sm"
+          options={[
+            {
+              id: 'quiz',
+              label: 'Trắc nghiệm',
+              icon: <HelpCircle className="w-3.5 h-3.5" />,
+              disabled: !canUseQuiz,
+            },
+            {
+              id: 'flashcard',
+              label: 'Flashcard',
+              icon: <Layers className="w-3.5 h-3.5" />,
+            },
+            {
+              id: 'typing',
+              label: 'Gõ từ',
+              icon: <Type className="w-3.5 h-3.5" />,
+            },
+          ]}
+        />
 
         {!canUseQuiz && (
           <p className="text-xs text-amber-400 text-center">
@@ -519,22 +500,12 @@ export function VocabReviewModal({
             )}
           </div>
         ) : currentItem && mode === 'flashcard' ? (
-          /* Flashcard Mode */
+          /* Flashcard Mode (Lucian #052 3D flip card) */
           <div className="space-y-4">
-            <div
-              role="button"
-              tabIndex={0}
-              onClick={() => setIsFlipped((prev) => !prev)}
-              onKeyDown={(e) => {
-                if (e.key === 'Enter' || e.key === ' ') {
-                  e.preventDefault();
-                  setIsFlipped((prev) => !prev);
-                }
-              }}
-              aria-label={isFlipped ? 'Lật lại mặt trước' : 'Lật xem nghĩa'}
-              className="min-h-56 rounded-2xl bg-[var(--bg-elevated)] border border-[var(--border-subtle)] p-6 flex flex-col items-center justify-center text-center gap-3 cursor-pointer hover:border-sky-400/50 transition-colors"
-            >
-              {!isFlipped ? (
+            <LucianFlipFlashcard
+              flipped={isFlipped}
+              onFlippedChange={setIsFlipped}
+              front={
                 <>
                   <div className="flex items-center gap-2 flex-wrap justify-center">
                     <span className="text-3xl font-bold text-sky-400">
@@ -552,11 +523,13 @@ export function VocabReviewModal({
                     </p>
                   )}
                   <div
+                    data-no-flip="true"
                     className="flex items-center gap-2 mt-1"
                     onClick={(e) => e.stopPropagation()}
                   >
                     <button
                       type="button"
+                      data-no-flip="true"
                       onClick={() => void playWordAudio(currentItem.word, 'US')}
                       className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-semibold bg-[var(--bg-secondary)] hover:bg-[var(--bg-hover)] border border-[var(--border-subtle)] cursor-pointer"
                     >
@@ -565,6 +538,7 @@ export function VocabReviewModal({
                     </button>
                     <button
                       type="button"
+                      data-no-flip="true"
                       onClick={() => void playWordAudio(currentItem.word, 'UK')}
                       className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-semibold bg-[var(--bg-secondary)] hover:bg-[var(--bg-hover)] border border-[var(--border-subtle)] cursor-pointer"
                     >
@@ -573,10 +547,11 @@ export function VocabReviewModal({
                     </button>
                   </div>
                   <p className="text-xs text-[var(--text-secondary)] mt-2">
-                    Nhấn vào thẻ để xem nghĩa
+                    Nhấn hoặc kéo ngang thẻ để lật xem nghĩa
                   </p>
                 </>
-              ) : (
+              }
+              back={
                 <div className="space-y-2.5 max-w-md">
                   <p className="text-xl font-bold text-emerald-400">
                     {currentItem.meaningVi}
@@ -592,8 +567,8 @@ export function VocabReviewModal({
                     </p>
                   )}
                 </div>
-              )}
-            </div>
+              }
+            />
 
             <div className="grid grid-cols-2 gap-3">
               <button
