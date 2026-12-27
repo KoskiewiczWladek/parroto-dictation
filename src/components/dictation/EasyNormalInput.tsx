@@ -1,0 +1,170 @@
+import { useRef } from 'react';
+import { Eye } from 'lucide-react';
+import { isWordMatch, type WordToken } from '../../lib/matcher';
+
+export interface EasyNormalInputProps {
+  tokens: WordToken[];
+  prefilledIndices: Set<number>;
+  revealedIndices: Set<number>;
+  blankValues: Record<number, string>;
+  wrongIndices: Set<number>;
+  completed: boolean;
+  onBlankChange: (tokenIndex: number, value: string) => void;
+  onRevealWord: (tokenIndex: number) => void;
+  onWordClick: (word: string, rect: DOMRect) => void;
+  onCheck: () => void;
+}
+
+export function EasyNormalInput({
+  tokens,
+  prefilledIndices,
+  revealedIndices,
+  blankValues,
+  wrongIndices,
+  completed,
+  onBlankChange,
+  onRevealWord,
+  onWordClick,
+  onCheck,
+}: EasyNormalInputProps) {
+  const inputRefs = useRef<Record<number, HTMLInputElement | null>>({});
+
+  const blankIndices = tokens
+    .filter(
+      (t) =>
+        !prefilledIndices.has(t.index) &&
+        !revealedIndices.has(t.index) &&
+        !completed
+    )
+    .map((t) => t.index);
+
+  const focusAdjacentBlank = (currentIndex: number, direction: -1 | 1) => {
+    const pos = blankIndices.indexOf(currentIndex);
+    if (pos === -1) return;
+    const nextIdx = blankIndices[pos + direction];
+    if (nextIdx !== undefined) {
+      inputRefs.current[nextIdx]?.focus();
+    }
+  };
+
+  return (
+    <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-secondary)] p-5 shadow-sm">
+      <div className="flex flex-wrap items-center gap-x-2.5 gap-y-3.5 leading-loose text-lg">
+        {tokens.map((token) => {
+          const isPrefilled = prefilledIndices.has(token.index);
+          const isRevealed = revealedIndices.has(token.index);
+          const val = blankValues[token.index] ?? '';
+          const isMatched = isWordMatch(val, token);
+          const isWrong = wrongIndices.has(token.index);
+
+          if (isPrefilled || isRevealed || completed) {
+            const isHinted = isRevealed && !isPrefilled && !isMatched;
+            return (
+              <span
+                key={token.index}
+                className="inline-flex items-baseline"
+              >
+                {token.leadingPunct && (
+                  <span className="text-[var(--text-secondary)]">
+                    {token.leadingPunct}
+                  </span>
+                )}
+                <button
+                  type="button"
+                  onClick={(e) =>
+                    onWordClick(
+                      token.core,
+                      e.currentTarget.getBoundingClientRect()
+                    )
+                  }
+                  title="Nhấn để tra từ & phát âm"
+                  className={`px-1.5 py-0.5 rounded-md font-medium transition-colors cursor-pointer hover:underline ${
+                    isHinted
+                      ? 'text-[var(--accent-warning)] bg-[var(--accent-warning)]/10 hover:bg-[var(--accent-warning)]/20'
+                      : 'text-[var(--accent-emerald)] bg-[var(--accent-emerald)]/10 hover:bg-[var(--accent-emerald)]/20'
+                  }`}
+                >
+                  {token.core}
+                </button>
+                {token.trailingPunct && (
+                  <span className="text-[var(--text-secondary)]">
+                    {token.trailingPunct}
+                  </span>
+                )}
+              </span>
+            );
+          }
+
+          const widthCh = Math.max(3, token.core.length + 1.5);
+
+          return (
+            <span
+              key={token.index}
+              className="inline-flex items-center gap-0.5"
+            >
+              {token.leadingPunct && (
+                <span className="text-[var(--text-secondary)]">
+                  {token.leadingPunct}
+                </span>
+              )}
+              <span className="inline-flex items-center rounded-lg bg-[var(--bg-elevated)] border border-[var(--border-subtle)] px-1.5 py-0.5 focus-within:border-[var(--accent-primary)]">
+                <input
+                  ref={(el) => {
+                    inputRefs.current[token.index] = el;
+                  }}
+                  type="text"
+                  value={val}
+                  autoComplete="off"
+                  autoCapitalize="off"
+                  spellCheck={false}
+                  aria-label={`Từ thứ ${token.index + 1}`}
+                  style={{ width: `${widthCh}ch` }}
+                  onChange={(e) => {
+                    const nextVal = e.target.value.replace(/\s+/g, '');
+                    onBlankChange(token.index, nextVal);
+                  }}
+                  onKeyDown={(e) => {
+                    if (e.key === ' ') {
+                      e.preventDefault();
+                      focusAdjacentBlank(token.index, 1);
+                    } else if (e.key === 'Backspace' && val === '') {
+                      e.preventDefault();
+                      focusAdjacentBlank(token.index, -1);
+                    } else if (
+                      e.key === 'Enter' &&
+                      !e.nativeEvent.isComposing
+                    ) {
+                      e.preventDefault();
+                      onCheck();
+                    }
+                  }}
+                  className={`bg-transparent text-center font-mono text-base focus:outline-none border-b-2 transition-colors ${
+                    isWrong
+                      ? 'border-[var(--accent-danger)] text-[var(--accent-danger)]'
+                      : isMatched
+                        ? 'border-[var(--accent-emerald)] text-[var(--accent-emerald)]'
+                        : 'border-transparent text-[var(--text-primary)]'
+                  }`}
+                />
+                <button
+                  type="button"
+                  onClick={() => onRevealWord(token.index)}
+                  aria-label={`Hiện từ thứ ${token.index + 1}`}
+                  title="Hiện từ này (trừ điểm)"
+                  className="ml-0.5 p-1 rounded text-[var(--text-muted)] hover:text-[var(--accent-primary)] transition-colors cursor-pointer"
+                >
+                  <Eye className="w-3.5 h-3.5" />
+                </button>
+              </span>
+              {token.trailingPunct && (
+                <span className="text-[var(--text-secondary)]">
+                  {token.trailingPunct}
+                </span>
+              )}
+            </span>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
