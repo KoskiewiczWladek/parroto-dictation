@@ -99,6 +99,18 @@ export function DictationPage({
 }: DictationPageProps) {
   const playerRef = useRef<MediaPlayerHandle | null>(null);
   const revealDialogRef = useRef<HTMLDialogElement | null>(null);
+  const autoNextTimerRef = useRef<number | null>(null);
+
+  const clearAutoNextTimer = useCallback(() => {
+    if (autoNextTimerRef.current !== null) {
+      window.clearTimeout(autoNextTimerRef.current);
+      autoNextTimerRef.current = null;
+    }
+  }, []);
+
+  useEffect(() => {
+    return () => clearAutoNextTimer();
+  }, [clearAutoNextTimer]);
 
   const [settings, setSettings] = useState<AppSettings>(() =>
     storage.getSettings()
@@ -202,16 +214,18 @@ export function DictationPage({
 
   const playCurrentSegment = useCallback(() => {
     if (!currentSegment) return;
+    clearAutoNextTimer();
     setHasStarted(true);
     playerRef.current?.playSegment(
       currentSegment.startTime,
       currentSegment.endTime
     );
-  }, [currentSegment]);
+  }, [currentSegment, clearAutoNextTimer]);
 
   const goToSegment = useCallback(
     (index: number, autoPlay = true) => {
       if (index < 0 || index >= lesson.segments.length) return;
+      clearAutoNextTimer();
       setCurrentIndex(index);
       const updated = storage.setLastSegmentIndex(
         lesson.id,
@@ -220,16 +234,17 @@ export function DictationPage({
       );
       setProgress(updated);
 
-      if (autoPlay && hasStarted) {
+      if (autoPlay) {
         const seg = lesson.segments[index];
         if (seg) {
-          setTimeout(() => {
+          setHasStarted(true);
+          window.setTimeout(() => {
             playerRef.current?.playSegment(seg.startTime, seg.endTime);
           }, 40);
         }
       }
     },
-    [lesson.id, lesson.segments, hasStarted]
+    [lesson.id, lesson.segments, clearAutoNextTimer]
   );
 
   const handleRevealWord = (tokenIndex: number) => {
@@ -315,7 +330,11 @@ export function DictationPage({
           settings.autoNext &&
           currentIndex < lesson.segments.length - 1
         ) {
-          setTimeout(() => goToSegment(currentIndex + 1, true), 900);
+          clearAutoNextTimer();
+          autoNextTimerRef.current = window.setTimeout(() => {
+            autoNextTimerRef.current = null;
+            goToSegment(currentIndex + 1, true);
+          }, 900);
         }
       } else {
         playErrorTone(settings.soundEffects);
@@ -373,7 +392,11 @@ export function DictationPage({
       onProgressChange?.();
 
       if (settings.autoNext && currentIndex < lesson.segments.length - 1) {
-        setTimeout(() => goToSegment(currentIndex + 1, true), 900);
+        clearAutoNextTimer();
+        autoNextTimerRef.current = window.setTimeout(() => {
+          autoNextTimerRef.current = null;
+          goToSegment(currentIndex + 1, true);
+        }, 900);
       }
     } else {
       playErrorTone(settings.soundEffects);
@@ -404,6 +427,7 @@ export function DictationPage({
     settings.autoNext,
     currentIndex,
     goToSegment,
+    clearAutoNextTimer,
     onProgressChange,
   ]);
 
@@ -506,6 +530,15 @@ export function DictationPage({
         return;
       }
 
+      if (isCompleted && e.key === 'Enter') {
+        if (tagName === 'BUTTON' || tagName === 'A') return;
+        if (currentIndex < lesson.segments.length - 1) {
+          e.preventDefault();
+          goToSegment(currentIndex + 1, true);
+        }
+        return;
+      }
+
       if (matchesShortcut(e, shortcuts.checkSentence)) {
         if (isTextControl || tagName === 'BUTTON' || tagName === 'A') return;
         e.preventDefault();
@@ -520,6 +553,8 @@ export function DictationPage({
     playCurrentSegment,
     goToSegment,
     currentIndex,
+    lesson.segments.length,
+    isCompleted,
     handleCheckSentence,
   ]);
 
