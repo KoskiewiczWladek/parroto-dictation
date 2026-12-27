@@ -268,9 +268,14 @@ export const localStorageRepository: StorageRepository = {
 
   getSettings(): AppSettings {
     const saved = safeReadJson<Partial<AppSettings>>(KEYS.SETTINGS, {});
+    const aiModel =
+      saved.aiModel === 'gemini-2.5-flash'
+        ? 'gemini-3.5-flash-lite'
+        : saved.aiModel;
     return {
       ...DEFAULT_SETTINGS,
       ...saved,
+      ...(aiModel !== undefined ? { aiModel } : {}),
       shortcuts: {
         ...DEFAULT_SHORTCUTS,
         ...(saved.shortcuts ?? {}),

@@ -11,7 +11,7 @@ interface SettingsModalProps {
 
 const DEFAULT_MODELS: Record<AiProvider, string> = {
   claude: 'claude-sonnet-4-20250514',
-  gemini: 'gemini-2.5-flash',
+  gemini: 'gemini-3.5-flash-lite',
   openai: 'gpt-4o-mini',
 };
 

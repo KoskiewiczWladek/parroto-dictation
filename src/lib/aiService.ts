@@ -125,7 +125,7 @@ async function callAiPrompt(prompt: string): Promise<string> {
   }
 
   // Default: Gemini
-  const model = settings.aiModel.trim() || 'gemini-2.5-flash';
+  const model = settings.aiModel.trim() || 'gemini-3.5-flash-lite';
   const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`;
   const response = await fetch(endpoint, {
     method: 'POST',
@@ -198,7 +198,7 @@ export async function transcribeYouTubeWithGemini(
   const cached = storage.getCache<YouTubeTranscriptionResult>(cacheKey);
   if (cached && cached.segments.length > 0) return cached;
 
-  const model = settings.aiModel.trim() || 'gemini-2.5-flash';
+  const model = settings.aiModel.trim() || 'gemini-3.5-flash-lite';
   const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`;
   const watchUrl = `https://www.youtube.com/watch?v=${youtubeId}`;
 
