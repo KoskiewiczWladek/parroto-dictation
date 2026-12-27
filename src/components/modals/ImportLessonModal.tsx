@@ -3,10 +3,13 @@ import {
   CheckCircle2,
   FileAudio,
   FileText,
+  Loader2,
+  Sparkles,
   Upload,
   Video,
   X,
 } from 'lucide-react';
+import { transcribeYouTubeWithGemini } from '../../lib/aiService';
 import {
   extractYouTubeId,
   formatTime,
@@ -42,6 +45,8 @@ export function ImportLessonModal({
   const [topic, setTopic] = useState('Custom');
   const [cefrLevel, setCefrLevel] = useState<CefrLevel>('B1');
   const [error, setError] = useState('');
+  const [isTranscribing, setIsTranscribing] = useState(false);
+  const [aiStatus, setAiStatus] = useState('');
 
   useEffect(() => {
     const dialog = dialogRef.current;
@@ -105,6 +110,35 @@ export function ImportLessonModal({
     setSubtitleText(text);
     if (!title.trim() && sourceMode === 'youtube') {
       setTitle(file.name.replace(/\.[^.]+$/, ''));
+    }
+  };
+
+  const handleAutoTranscribe = async () => {
+    if (!youtubeId) {
+      setError('Vui lòng nhập đường dẫn YouTube hợp lệ trước khi lấy phụ đề tự động.');
+      return;
+    }
+    setError('');
+    setAiStatus('');
+    setIsTranscribing(true);
+    try {
+      const result = await transcribeYouTubeWithGemini(youtubeId);
+      setSubtitleText(JSON.stringify(result.segments, null, 2));
+      if (!title.trim()) {
+        setTitle(result.title);
+      }
+      setCefrLevel(result.cefrLevel);
+      setAiStatus(
+        `Đã tự động tạo ${result.segments.length} câu phụ đề + bản dịch tiếng Việt bằng Gemini!`
+      );
+    } catch (err) {
+      setError(
+        err instanceof Error
+          ? err.message
+          : 'Không thể lấy phụ đề tự động từ Gemini.'
+      );
+    } finally {
+      setIsTranscribing(false);
     }
   };
 
@@ -225,14 +259,45 @@ export function ImportLessonModal({
             >
               Đường dẫn YouTube hoặc Video ID
             </label>
-            <input
-              id="import-youtube-url"
-              type="text"
-              value={youtubeUrl}
-              onChange={(e) => setYoutubeUrl(e.target.value)}
-              placeholder="https://www.youtube.com/watch?v=... hoặc youtu.be/..."
-              className="h-10 w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-3 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--accent-primary)] focus:outline-none"
-            />
+            <div className="flex flex-col gap-2 sm:flex-row">
+              <input
+                id="import-youtube-url"
+                type="text"
+                value={youtubeUrl}
+                onChange={(e) => setYoutubeUrl(e.target.value)}
+                placeholder="https://www.youtube.com/watch?v=... hoặc youtu.be/..."
+                className="h-10 flex-1 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-3 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--accent-primary)] focus:outline-none"
+              />
+              <button
+                type="button"
+                onClick={handleAutoTranscribe}
+                disabled={!youtubeId || isTranscribing}
+                className="inline-flex h-10 shrink-0 items-center justify-center gap-1.5 rounded-xl bg-gradient-to-r from-violet-500 to-sky-500 px-3.5 text-sm font-semibold text-white shadow-sm transition hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                {isTranscribing ? (
+                  <>
+                    <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                    <span>Đang lấy...</span>
+                  </>
+                ) : (
+                  <>
+                    <Sparkles className="h-4 w-4" aria-hidden="true" />
+                    <span>Tự lấy phụ đề (Gemini)</span>
+                  </>
+                )}
+              </button>
+            </div>
+            {aiStatus && (
+              <p className="inline-flex items-center gap-1 text-xs text-emerald-400">
+                <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
+                {aiStatus}
+              </p>
+            )}
+            {isTranscribing && (
+              <p className="text-xs text-[var(--text-muted)]">
+                Gemini đang xem &amp; nghe video để tạo phụ đề kèm bản dịch (thường mất ~10–30 giây)...
+              </p>
+            )}
             {youtubeUrl.trim() && (
               <p className="text-xs">
                 {youtubeId ? (
