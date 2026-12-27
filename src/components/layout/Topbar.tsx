@@ -83,7 +83,7 @@ export function Topbar({
           {theme === 'dark' ? (
             <Sun className="h-4 w-4 text-amber-400" aria-hidden="true" />
           ) : (
-            <Moon className="h-4 w-4 text-sky-600" aria-hidden="true" />
+            <Moon className="h-4 w-4 text-amber-600" aria-hidden="true" />
           )}
         </button>
 

@@ -4,7 +4,6 @@ import {
   ChevronRight,
   Home,
   PlusCircle,
-  Sparkles,
   Trophy,
   X,
 } from 'lucide-react';
@@ -86,17 +85,19 @@ export function Sidebar({
             type="button"
             onClick={() => handleNavClick('home')}
             className="flex items-center gap-2.5 overflow-hidden rounded-lg p-1 text-left hover:bg-[var(--bg-hover)]"
-            title="Parroto Dictation"
+            title="Potatop"
           >
-            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-sky-400 to-blue-600 text-white shadow-sm">
-              <Sparkles className="h-5 w-5" aria-hidden="true" />
-            </div>
+            <img
+              src={`${import.meta.env.BASE_URL}potatop-logo.jpg`}
+              alt="Logo Potatop"
+              className="h-9 w-9 shrink-0 rounded-xl object-cover shadow-sm ring-1 ring-amber-400/40"
+            />
             {!collapsed && (
               <div className="min-w-0">
-                <div className="truncate text-base font-bold tracking-tight text-[var(--text-primary)]">
-                  Parroto
+                <div className="truncate text-base font-extrabold tracking-tight text-[var(--text-primary)]">
+                  Potatop
                 </div>
-                <div className="truncate text-[11px] font-medium text-sky-400">
+                <div className="truncate text-[11px] font-medium text-[var(--accent-primary)]">
                   Dictation Studio
                 </div>
               </div>
@@ -142,7 +143,7 @@ export function Sidebar({
                 className={[
                   'flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-colors',
                   active
-                    ? 'bg-sky-500/15 text-[var(--accent-primary)] ring-1 ring-sky-500/30'
+                    ? 'bg-amber-500/15 text-[var(--accent-primary)] ring-1 ring-amber-400/35'
                     : 'text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)]',
                   collapsed ? 'justify-center px-0' : '',
                 ].join(' ')}
@@ -170,7 +171,7 @@ export function Sidebar({
               onClick={handleImportClick}
               title={collapsed ? 'Thêm bài học mới' : undefined}
               className={[
-                'flex w-full items-center gap-2.5 rounded-xl bg-gradient-to-r from-sky-500 to-blue-600 px-3 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:brightness-110',
+                'flex w-full items-center gap-2.5 rounded-xl bg-gradient-to-r from-amber-500 to-orange-600 px-3 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:brightness-110',
                 collapsed ? 'justify-center px-0' : '',
               ].join(' ')}
             >
@@ -193,7 +194,7 @@ export function Sidebar({
                 <Trophy className="h-4 w-4" aria-hidden="true" />
                 <span>{completedLessonsCount}</span>
               </div>
-              <div className="flex items-center gap-1 font-semibold text-sky-400">
+              <div className="flex items-center gap-1 font-semibold text-[var(--accent-primary)]">
                 <BookMarked className="h-4 w-4" aria-hidden="true" />
                 <span>{vocabCount}</span>
               </div>
@@ -217,7 +218,7 @@ export function Sidebar({
                   </div>
                 </div>
                 <div className="rounded-lg bg-[var(--bg-secondary)] px-2.5 py-2">
-                  <div className="text-lg font-bold text-sky-400">
+                  <div className="text-lg font-bold text-[var(--accent-primary)]">
                     {vocabCount}
                   </div>
                   <div className="text-[11px] text-[var(--text-secondary)]">

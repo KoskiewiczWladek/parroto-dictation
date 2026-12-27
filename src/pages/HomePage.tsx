@@ -111,19 +111,26 @@ export function HomePage({
   return (
     <div className="mx-auto w-full max-w-7xl space-y-6 p-4 md:p-6">
       {/* Header CTA */}
-      <section className="flex flex-col justify-between gap-4 rounded-2xl border border-[var(--border-subtle)] bg-gradient-to-r from-[var(--bg-secondary)] via-[var(--bg-secondary)] to-sky-950/30 p-5 md:flex-row md:items-center md:p-6">
-        <div className="space-y-1.5">
-          <h1 className="text-2xl font-bold tracking-tight text-[var(--text-primary)]">
-            Thư viện bài nghe chép chính tả
-          </h1>
-          <p className="text-sm text-[var(--text-secondary)]">
-            Chọn bài học phù hợp trình độ CEFR hoặc nhập video YouTube / file audio kèm phụ đề của riêng bạn.
-          </p>
+      <section className="flex flex-col justify-between gap-4 rounded-2xl border border-[var(--border-subtle)] bg-gradient-to-r from-[var(--bg-secondary)] via-[var(--bg-secondary)] to-orange-500/15 p-5 md:flex-row md:items-center md:p-6">
+        <div className="flex items-center gap-4">
+          <img
+            src={`${import.meta.env.BASE_URL}potatop-logo.jpg`}
+            alt="Logo Potatop"
+            className="hidden h-16 w-16 shrink-0 rounded-2xl object-cover shadow-md ring-2 ring-amber-400/40 sm:block"
+          />
+          <div className="space-y-1.5">
+            <h1 className="text-2xl font-extrabold tracking-tight text-[var(--text-primary)]">
+              Potatop — Luyện nghe chép chính tả
+            </h1>
+            <p className="text-sm text-[var(--text-secondary)]">
+              Chọn bài học phù hợp trình độ CEFR hoặc nhập video YouTube / file audio kèm phụ đề của riêng bạn.
+            </p>
+          </div>
         </div>
         <button
           type="button"
           onClick={onOpenImport}
-          className="inline-flex shrink-0 items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-sky-500 to-blue-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:brightness-110"
+          className="inline-flex shrink-0 items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-amber-500 to-orange-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:brightness-110"
         >
           <Plus className="h-4 w-4" aria-hidden="true" />
           <span>Thêm bài học mới</span>
@@ -166,7 +173,7 @@ export function HomePage({
                 className={[
                   'rounded-lg px-3 py-1.5 text-xs font-medium transition',
                   selectedStatus === status.id
-                    ? 'bg-sky-500/20 text-[var(--accent-primary)] ring-1 ring-sky-500/40'
+                    ? 'bg-amber-500/20 text-[var(--accent-primary)] ring-1 ring-amber-400/40'
                     : 'bg-[var(--bg-elevated)] text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)]',
                 ].join(' ')}
               >
@@ -245,7 +252,7 @@ export function HomePage({
             <button
               type="button"
               onClick={onOpenImport}
-              className="rounded-xl bg-sky-500 px-4 py-2 text-sm font-semibold text-white hover:bg-sky-400"
+              className="rounded-xl bg-gradient-to-r from-amber-500 to-orange-600 px-4 py-2 text-sm font-semibold text-white hover:brightness-110"
             >
               + Thêm bài học mới
             </button>
@@ -281,11 +288,11 @@ export function HomePage({
                       className="h-full w-full object-cover transition duration-300 group-hover:scale-105"
                     />
                   ) : (
-                    <div className="flex h-full w-full items-center justify-center bg-gradient-to-br from-slate-800 via-sky-950 to-slate-900">
+                    <div className="flex h-full w-full items-center justify-center bg-gradient-to-br from-[#181d38] via-[#2b2a4a] to-[#141931]">
                       {lesson.sourceType === 'local-video' ? (
-                        <Film className="h-10 w-10 text-sky-400/80" aria-hidden="true" />
+                        <Film className="h-10 w-10 text-amber-300/80" aria-hidden="true" />
                       ) : (
-                        <Headphones className="h-10 w-10 text-sky-400/80" aria-hidden="true" />
+                        <Headphones className="h-10 w-10 text-amber-300/80" aria-hidden="true" />
                       )}
                     </div>
                   )}
@@ -319,7 +326,7 @@ export function HomePage({
                   </div>
 
                   {/* Play hover indicator */}
-                  <div className="absolute bottom-2.5 right-2.5 flex h-9 w-9 items-center justify-center rounded-full bg-sky-500 text-white opacity-90 shadow-lg transition group-hover:scale-110 group-hover:opacity-100">
+                  <div className="absolute bottom-2.5 right-2.5 flex h-9 w-9 items-center justify-center rounded-full bg-orange-500 text-white opacity-90 shadow-lg transition group-hover:scale-110 group-hover:opacity-100">
                     <Play className="h-4 w-4 fill-current pl-0.5" aria-hidden="true" />
                   </div>
                 </button>
@@ -382,7 +389,7 @@ export function HomePage({
                       <div className="h-1.5 w-full overflow-hidden rounded-full bg-[var(--bg-elevated)]">
                         <div
                           className={`h-full rounded-full transition-all duration-300 ${
-                            percent >= 100 ? 'bg-emerald-500' : 'bg-sky-500'
+                            percent >= 100 ? 'bg-emerald-500' : 'bg-amber-400'
                           }`}
                           style={{ width: `${percent}%` }}
                         />

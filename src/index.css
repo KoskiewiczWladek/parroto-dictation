@@ -2,47 +2,47 @@
 
 :root {
   color-scheme: dark;
-  --bg-primary: #0b1120;
-  --bg-secondary: #111827;
-  --bg-elevated: #1e293b;
-  --bg-hover: #26354d;
-  --border-subtle: rgba(148, 163, 184, 0.16);
-  --border-strong: rgba(148, 163, 184, 0.3);
-  --text-primary: #f8fafc;
-  --text-secondary: #94a3b8;
-  --text-muted: #64748b;
-  --accent-primary: #38bdf8;
-  --accent-secondary: #3b82f6;
+  --bg-primary: #141931;
+  --bg-secondary: #1b2242;
+  --bg-elevated: #242d56;
+  --bg-hover: #2e396b;
+  --border-subtle: rgba(244, 201, 107, 0.14);
+  --border-strong: rgba(244, 201, 107, 0.28);
+  --text-primary: #fff8e7;
+  --text-secondary: #b8c0dd;
+  --text-muted: #7f8ab3;
+  --accent-primary: #f4c96b;
+  --accent-secondary: #e85d35;
   --accent-emerald: #10b981;
   --accent-danger: #ef4444;
   --accent-warning: #f59e0b;
-  --scrollbar-track: #0f172a;
-  --scrollbar-thumb: #334155;
-  --scrollbar-thumb-hover: #475569;
-  --shadow-card: 0 4px 20px rgba(0, 0, 0, 0.35);
+  --scrollbar-track: #141931;
+  --scrollbar-thumb: #344075;
+  --scrollbar-thumb-hover: #465599;
+  --shadow-card: 0 4px 20px rgba(7, 10, 26, 0.45);
 }
 
 :root.light,
 [data-theme="light"] {
   color-scheme: light;
-  --bg-primary: #f8fafc;
+  --bg-primary: #fdf8ef;
   --bg-secondary: #ffffff;
-  --bg-elevated: #f1f5f9;
-  --bg-hover: #e2e8f0;
-  --border-subtle: rgba(15, 23, 42, 0.1);
-  --border-strong: rgba(15, 23, 42, 0.22);
-  --text-primary: #0f172a;
-  --text-secondary: #475569;
-  --text-muted: #64748b;
-  --accent-primary: #0284c7;
-  --accent-secondary: #2563eb;
+  --bg-elevated: #f7eedc;
+  --bg-hover: #efe1c4;
+  --border-subtle: rgba(120, 72, 24, 0.12);
+  --border-strong: rgba(120, 72, 24, 0.24);
+  --text-primary: #241911;
+  --text-secondary: #624d3b;
+  --text-muted: #8a735d;
+  --accent-primary: #d96b27;
+  --accent-secondary: #e85d35;
   --accent-emerald: #059669;
   --accent-danger: #dc2626;
   --accent-warning: #d97706;
-  --scrollbar-track: #f1f5f9;
-  --scrollbar-thumb: #cbd5e1;
-  --scrollbar-thumb-hover: #94a3b8;
-  --shadow-card: 0 4px 18px rgba(15, 23, 42, 0.08);
+  --scrollbar-track: #f7eedc;
+  --scrollbar-thumb: #d8c39e;
+  --scrollbar-thumb-hover: #bfa57a;
+  --shadow-card: 0 4px 18px rgba(120, 72, 24, 0.08);
 }
 
 html,
@@ -72,7 +72,7 @@ dialog:modal {
 }
 
 dialog::backdrop {
-  background-color: rgba(2, 6, 23, 0.72);
+  background-color: rgba(12, 16, 36, 0.72);
   backdrop-filter: blur(4px);
   overflow: hidden;
   overscroll-behavior: contain;

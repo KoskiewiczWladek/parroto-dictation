@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
-  "name": "Parroto Dictation - YouTube Subtitle Importer",
+  "name": "Potatop - YouTube Subtitle Importer",
   "version": "1.0.0",
-  "description": "Tự động lấy phụ đề và link video YouTube để đẩy thẳng vào web luyện nghe Parroto Dictation.",
+  "description": "Tự động lấy phụ đề và link video YouTube để đẩy thẳng vào web luyện nghe Potatop.",
   "permissions": [
     "tabs",
     "scripting",
@@ -16,6 +16,6 @@
   ],
   "action": {
     "default_popup": "popup.html",
-    "default_title": "Đẩy vào Parroto Dictation"
+    "default_title": "Đẩy vào Potatop"
   }
 }
