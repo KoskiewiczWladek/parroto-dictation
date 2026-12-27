@@ -111,48 +111,104 @@ export function isWordMatch(userInput: string, targetToken: WordToken): boolean 
   return normUser === targetToken.normalized;
 }
 
+export interface CharMatchCell {
+  char: string;
+  matched: boolean;
+  isPunctuation: boolean;
+}
+
 /**
- * Real-time Hard mode matcher: compares the user's typed words sequentially
- * against targetTokens, allowing small skips (lookahead up to 3 words) so
- * missing one word doesn't block subsequent matches. Returns matched token indices.
+ * Compares userInput against targetToken.core character by character
+ * (ignoring internal punctuation like apostrophes/hyphens for matching),
+ * returning whether each character in targetToken.core is matched.
+ */
+export function getWordCharMatches(
+  userInput: string,
+  targetToken: WordToken
+): CharMatchCell[] {
+  const userNorm = normalizeWord(userInput);
+  const cells: CharMatchCell[] = [];
+  let alphaIdx = 0;
+
+  for (const ch of targetToken.core) {
+    if (/[a-zA-Z0-9]/.test(ch)) {
+      const matched =
+        alphaIdx < userNorm.length && userNorm[alphaIdx] === ch.toLowerCase();
+      cells.push({ char: ch, matched, isPunctuation: false });
+      alphaIdx++;
+    } else {
+      cells.push({ char: ch, matched: false, isPunctuation: true });
+    }
+  }
+
+  return cells;
+}
+
+export interface HardModeMatchState {
+  matchedIndices: Set<number>;
+  slotInputs: Record<number, string>;
+  activeTokenIndex: number | null;
+}
+
+/**
+ * Real-time Hard mode matcher: maps each space-delimited slot directly to the
+ * corresponding word token so pressing Space advances strictly to the next word.
+ * Tracks per-slot input and the active token index under the cursor.
+ */
+export function matchHardModeDetailed(
+  targetTokens: WordToken[],
+  userInput: string,
+  cursorPos?: number
+): HardModeMatchState {
+  const matchedIndices = new Set<number>();
+  const slotInputs: Record<number, string> = {};
+
+  const normalized = userInput.replace(/\r?\n/g, ' ');
+  const trimmedStart = normalized.replace(/^\s+/, '');
+  const leadingSpaces = normalized.length - trimmedStart.length;
+
+  if (trimmedStart.length === 0) {
+    return {
+      matchedIndices,
+      slotInputs,
+      activeTokenIndex: targetTokens.length > 0 ? 0 : null,
+    };
+  }
+
+  const slots = trimmedStart.split(' ');
+  const limit = Math.min(slots.length, targetTokens.length);
+
+  for (let i = 0; i < limit; i++) {
+    slotInputs[i] = slots[i];
+    if (isWordMatch(slots[i], targetTokens[i])) {
+      matchedIndices.add(i);
+    }
+  }
+
+  let activeIdx: number;
+  if (cursorPos !== undefined) {
+    const clampedPos = Math.max(0, cursorPos - leadingSpaces);
+    const beforeCursor = trimmedStart.slice(0, clampedPos);
+    activeIdx = (beforeCursor.match(/ /g) ?? []).length;
+  } else {
+    activeIdx = slots.length - 1;
+  }
+
+  return {
+    matchedIndices,
+    slotInputs,
+    activeTokenIndex: activeIdx >= targetTokens.length ? null : activeIdx,
+  };
+}
+
+/**
+ * Real-time Hard mode matcher: returns matched token indices for the current input.
  */
 export function matchHardModeInput(
   targetTokens: WordToken[],
   userInput: string
 ): Set<number> {
-  const matched = new Set<number>();
-  const userWords = userInput
-    .trim()
-    .split(/\s+/)
-    .map(normalizeWord)
-    .filter(Boolean);
-
-  if (userWords.length === 0 || targetTokens.length === 0) {
-    return matched;
-  }
-
-  let targetCursor = 0;
-  for (const word of userWords) {
-    if (targetCursor >= targetTokens.length) break;
-
-    if (targetTokens[targetCursor].normalized === word) {
-      matched.add(targetCursor);
-      targetCursor++;
-      continue;
-    }
-
-    // Lookahead up to 3 positions in case the user skipped a word
-    const maxLookahead = Math.min(targetTokens.length, targetCursor + 4);
-    for (let look = targetCursor + 1; look < maxLookahead; look++) {
-      if (targetTokens[look].normalized === word) {
-        matched.add(look);
-        targetCursor = look + 1;
-        break;
-      }
-    }
-  }
-
-  return matched;
+  return matchHardModeDetailed(targetTokens, userInput).matchedIndices;
 }
 
 /**
